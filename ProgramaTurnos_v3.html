@@ -364,6 +364,40 @@ h1{
  color:#9b2c2c;
  font-size:14px;
 }
+@media (max-width:980px){
+ html,body{height:auto;min-height:100%}
+ body{
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
+  gap:12px;
+  padding:8px 8px 20px;
+  overflow:auto;
+ }
+ .page{
+  order:1;
+  transform-origin:top center;
+ }
+ .panel{
+  order:2;
+  flex:0 0 auto;
+  width:min(900px,100%);
+  max-width:100%;
+  align-self:stretch;
+  max-height:none;
+ }
+ #dias,
+ #puestos{
+  flex-direction:row;
+  flex-wrap:wrap;
+ }
+ #dias button,
+ #puestos button{
+  flex:1 1 auto;
+  text-align:center;
+ }
+ .acciones{margin-top:0}
+}
 </style>
 </head>
 <body>
@@ -1478,11 +1512,20 @@ function pedirRender(i){
  escalarHoja();
 }
 
+function vistaAngosta(){
+ return window.matchMedia("(max-width:980px)").matches;
+}
+
 function escalarHoja(){
  const page=document.querySelector(".page");
- const panel=document.querySelector(".panel");
  const ancho=page.offsetWidth||HOJA_ANCHO;
  const alto=page.offsetHeight||HOJA_ALTO;
+ if(vistaAngosta()){
+  const disponible=Math.max(280,document.documentElement.clientWidth-16);
+  page.style.zoom=String(Math.max(0.2,Math.min(1,disponible/ancho)));
+  return;
+ }
+ const panel=document.querySelector(".panel");
  const extra=(panel?panel.offsetWidth:0)+36;
  const escala=Math.min((window.innerWidth-16-extra)/ancho,(window.innerHeight-16)/alto);
  page.style.zoom=String(Math.max(0.2,escala));
