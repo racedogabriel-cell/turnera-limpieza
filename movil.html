@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d2f57">
+<meta name="description" content="Programa y turnos de limpieza.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Limpieza">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Programa y turnos</title>
+<style>
+:root{
+ --navy:#0d2f57;
+ --navy-2:#163e6d;
+ --fondo:#eef3f8;
+ --texto:#1a3354;
+ --suave:#5b6f84;
+ --t1:#1d4f86;
+ --t2:#0f7a4a;
+ --t3:#c56a12;
+ --t4:#6b3d99;
+ --t5:#c4334a;
+ --b1:#eaf2fb;
+ --b2:#e8f6ee;
+ --b3:#fff3e6;
+ --b4:#f3eef9;
+ --b5:#fdecee;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+ font-family:"Segoe UI",system-ui,sans-serif;
+ background:var(--fondo);
+ color:var(--texto);
+ -webkit-font-smoothing:antialiased;
+}
+.app{
+ width:min(430px,100%);
+ margin:0 auto;
+ padding:8px 8px 14px;
+}
+.cabecera{
+ display:flex;
+ align-items:center;
+ gap:10px;
+ background:var(--navy);
+ color:#fff;
+ border-radius:16px;
+ padding:9px 10px 10px;
+ box-shadow:0 8px 18px rgba(13,47,87,.18);
+}
+.logo{
+ width:46px;
+ height:46px;
+ border-radius:10px;
+ object-fit:cover;
+ background:#fff;
+ flex:0 0 auto;
+}
+.cabecera-texto{
+ min-width:0;
+ flex:1 1 auto;
+ padding-left:10px;
+ border-left:1px solid rgba(255,255,255,.28);
+}
+h1{
+ margin:0;
+ font-size:14px;
+ line-height:1.22;
+ font-weight:700;
+}
+.insignia{
+ display:inline-block;
+ margin-top:7px;
+ padding:3px 10px;
+ border-radius:999px;
+ background:#2f7ec4;
+ color:#fff;
+ font-size:11px;
+ font-weight:700;
+ letter-spacing:.04em;
+ text-transform:uppercase;
+}
+#turnos{
+ display:flex;
+ flex-direction:column;
+ gap:6px;
+ margin-top:8px;
+}
+.turno{
+ display:grid;
+ grid-template-columns:132px 1fr;
+ gap:6px;
+ align-items:center;
+ background:var(--fondo-turno,var(--b1));
+ border-radius:12px;
+ border-left:5px solid var(--color-turno,var(--t1));
+ padding:7px 8px 7px 10px;
+ box-shadow:0 2px 8px rgba(20,45,75,.06);
+}
+.turno-c0{--color-turno:var(--t1);--fondo-turno:var(--b1)}
+.turno-c1{--color-turno:var(--t2);--fondo-turno:var(--b2)}
+.turno-c2{--color-turno:var(--t3);--fondo-turno:var(--b3)}
+.turno-c3{--color-turno:var(--t4);--fondo-turno:var(--b4)}
+.turno-c4{--color-turno:var(--t5);--fondo-turno:var(--b5)}
+.turno > div:first-child{min-width:0}
+.turno-nombre{
+ font-size:13px;
+ font-weight:700;
+ color:var(--color-turno);
+}
+.turno-horario{
+ margin-top:1px;
+ font-size:16.5px;
+ font-weight:800;
+ letter-spacing:.01em;
+ line-height:1.15;
+ color:#16324f;
+ white-space:nowrap;
+}
+.voluntarios{min-width:0}
+.voluntario{
+ display:flex;
+ align-items:baseline;
+ gap:5px;
+ min-width:0;
+ line-height:1.3;
+ flex-wrap:nowrap;
+}
+.voluntario + .voluntario{margin-top:3px}
+.punto{
+ width:7px;
+ height:7px;
+ border-radius:50%;
+ background:var(--color-turno);
+ flex:0 0 auto;
+ margin-top:.35em;
+}
+.voluntario .nombre{
+ font-size:12.5px;
+ font-weight:700;
+ color:#1a3354;
+ white-space:nowrap;
+}
+.voluntario .cong{
+ font-size:11.5px;
+ color:var(--suave);
+ white-space:nowrap;
+ overflow:hidden;
+ text-overflow:ellipsis;
+}
+.bloque-programa{
+ margin-top:8px;
+ background:#fff;
+ border-radius:16px;
+ overflow:hidden;
+ box-shadow:0 6px 16px rgba(20,45,75,.08);
+}
+.programa-titulo{
+ display:flex;
+ align-items:center;
+ gap:8px;
+ background:var(--navy);
+ color:#fff;
+ padding:8px 12px;
+ font-size:15px;
+ font-weight:700;
+}
+.programa-titulo svg{flex:0 0 auto}
+#programa{padding:6px 10px 8px 6px}
+.fila{
+ display:grid;
+ grid-template-columns:22px 50px 1fr;
+ gap:6px;
+ align-items:start;
+ min-height:24px;
+}
+.eje{
+ position:relative;
+ height:100%;
+ min-height:24px;
+}
+.eje::before{
+ content:"";
+ position:absolute;
+ left:10px;
+ top:0;
+ bottom:0;
+ width:3px;
+ background:var(--color-fila,var(--t1));
+}
+.fila:first-child .eje::before{top:10px}
+.fila:last-child .eje::before{bottom:calc(100% - 10px)}
+.marca{
+ position:absolute;
+ left:5px;
+ top:4px;
+ width:13px;
+ height:13px;
+ border-radius:50%;
+ background:var(--color-fila,var(--t1));
+ border:2px solid var(--color-fila,var(--t1));
+ z-index:1;
+}
+.fila.extremo .marca{
+ background:#fff;
+}
+.hora{
+ font-size:13px;
+ font-weight:800;
+ color:var(--color-fila,var(--t1));
+ line-height:22px;
+ font-variant-numeric:tabular-nums;
+}
+.txt{
+ font-size:13px;
+ line-height:1.28;
+ padding:2px 0 4px;
+ color:#24384d;
+}
+.fila.extremo .txt{font-weight:700}
+.controles{
+ margin-top:12px;
+ display:flex;
+ flex-direction:column;
+ gap:8px;
+}
+.controles[hidden]{display:none}
+.grupo{
+ display:flex;
+ flex-wrap:wrap;
+ gap:6px;
+}
+.grupo button{
+ flex:1 1 auto;
+ border:0;
+ border-radius:10px;
+ padding:9px 12px;
+ background:#fff;
+ color:var(--navy);
+ font:inherit;
+ font-size:13px;
+ font-weight:700;
+ box-shadow:0 2px 8px rgba(20,45,75,.06);
+}
+.grupo button.active{
+ background:var(--navy);
+ color:#fff;
+}
+.error{
+ padding:24px 12px;
+ color:#9b2c2c;
+ text-align:center;
+}
+@media (min-width:431px){
+ body{padding:16px 0}
+}
+</style>
+</head>
+<body>
+<div class="app">
+ <header class="cabecera">
+  <img class="logo" src="icons/icon-192.png" alt="">
+  <div class="cabecera-texto">
+   <h1 id="titulo">Programa y turnos</h1>
+   <div class="insignia" id="detalleHoja"></div>
+  </div>
+ </header>
+ <div id="turnos"></div>
+ <section class="bloque-programa">
+  <div class="programa-titulo">
+   <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="#fff" stroke-width="2"/>
+    <path d="M3 10h18M8 3v4M16 3v4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+   </svg>
+   Programa del día
+  </div>
+  <div id="programa"></div>
+ </section>
+ <div class="controles" id="controles">
+  <div class="grupo" id="dias"></div>
+  <div class="grupo" id="puestos"></div>
+ </div>
+</div>
+<script>
+const API="https://script.google.com/macros/s/AKfycbzacDxSyGce6rlce53hZNA_ME210MC1Zoxw5x58qxStuEC9nOj4CeOKqzNYy4DMxD6G/exec";
+const HOJA_ID="1oP46sUqwBglybTt2GOQX5ZxsWND0RVTBFPzsotgbOWc";
+const COLORES=["#1d4f86","#0f7a4a","#c56a12","#6b3d99","#c4334a"];
+
+let data;
+let diaActivo=0;
+
+function mins(t){
+ const partes=String(t||"0:0").split(":").map(Number);
+ return (partes[0]||0)*60+(partes[1]||0);
+}
+
+function esc(valor){
+ return String(valor==null?"":valor)
+  .replace(/&/g,"&amp;")
+  .replace(/</g,"&lt;")
+  .replace(/>/g,"&gt;")
+  .replace(/"/g,"&quot;");
+}
+
+function capitalizar(texto){
+ const t=String(texto||"").trim();
+ if(!t) return "";
+ return t.charAt(0).toUpperCase()+t.slice(1);
+}
+
+function etiquetaFechaCorta(texto){
+ const t=String(texto||"").trim();
+ if(!t) return "";
+ const compacto=t.match(/^([A-Za-záéíóúñÁÉÍÓÚÑ]+)\s*[-–]\s*(\d{1,2})$/);
+ if(compacto) return capitalizar(compacto[1].toLowerCase())+" "+compacto[2];
+ const larga=t.match(/^([A-Za-záéíóúñÁÉÍÓÚÑ]+)\s+(\d{1,2})\s+de\s+/i);
+ if(larga) return capitalizar(larga[1].toLowerCase())+" "+larga[2];
+ const iso=t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+ if(iso){
+  const fecha=new Date(+iso[1],+iso[2]-1,+iso[3]);
+  const dias=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+  return dias[fecha.getDay()]+" "+Number(iso[3]);
+ }
+ return t;
+}
+
+function etiquetaFechaLarga(fecha){
+ const dias=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+ const meses=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+ return dias[fecha.getDay()]+" "+fecha.getDate()+" de "+meses[fecha.getMonth()];
+}
+
+function nombreDelDia(d,i){
+ const candidatos=[d&&d.nombre,d&&d.fecha,d&&d.c1,d&&d.dia,d&&d.etiqueta];
+ for(let n=0;n<candidatos.length;n++){
+  const texto=etiquetaFechaCorta(candidatos[n]);
+  if(texto && !/^d[ií]a\s*\d+$/i.test(texto)) return texto;
+ }
+ return String((d&&d.nombre)||("Día "+(i+1))).trim();
+}
+
+function fechaDesdeGviz(valor){
+ const m=String(valor||"").match(/Date\((\d+),(\d+),(\d+)\)/);
+ if(!m) return null;
+ return new Date(+m[1],+m[2],+m[3]);
+}
+
+function textoCeldaGviz(celda){
+ if(!celda) return "";
+ if(celda.f!=null && String(celda.f).trim()) return String(celda.f).trim();
+ if(celda.v==null) return "";
+ return String(celda.v).trim();
+}
+
+function cargarGviz(hoja, rango){
+ return new Promise((resolve,reject)=>{
+  const cb="gvizMovil"+Date.now()+Math.random().toString(16).slice(2);
+  const script=document.createElement("script");
+  const limpiar=()=>{
+   clearTimeout(timer);
+   try{ delete window[cb]; }catch(e){ window[cb]=undefined; }
+   if(script.parentNode) script.parentNode.removeChild(script);
+  };
+  const timer=setTimeout(()=>{
+   limpiar();
+   reject(new Error("timeout"));
+  },8000);
+  window[cb]=json=>{
+   limpiar();
+   resolve(json);
+  };
+  script.onerror=()=>{
+   limpiar();
+   reject(new Error("gviz"));
+  };
+  let src="https://docs.google.com/spreadsheets/d/"+HOJA_ID+"/gviz/tq?sheet="+encodeURIComponent(hoja)+"&tqx=responseHandler:"+cb;
+  if(rango) src+="&range="+encodeURIComponent(rango)+"&headers=0";
+  script.src=src;
+  document.head.appendChild(script);
+ });
+}
+
+async function completarFechasDesdeHoja(){
+ const dias=(data&&data.dias)||[];
+ await Promise.all(dias.map(async (d,i)=>{
+  const yaTieneFecha=etiquetaFechaCorta(d&&d.fecha)||etiquetaFechaCorta(d&&d.c1)||etiquetaFechaCorta(d&&d.nombre);
+  if(yaTieneFecha && !/^d[ií]a\s*\d+$/i.test(yaTieneFecha)) return;
+  try{
+   const json=await cargarGviz("Programa (Dia "+(d.id||i+1)+")", "C1");
+   const cell=(((json.table||{}).rows||[])[0]||{}).c[0]||{};
+   const fecha=fechaDesdeGviz(cell.v);
+   if(fecha){
+    const nombres=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+    d.nombre=nombres[fecha.getDay()]+" "+fecha.getDate();
+    d.fecha=etiquetaFechaLarga(fecha);
+    d.c1=String(cell.f||d.nombre);
+    return;
+   }
+   if(cell.f){
+    d.c1=String(cell.f);
+    d.nombre=etiquetaFechaCorta(cell.f);
+    d.fecha=d.nombre;
+   }
+  }catch(err){}
+ }));
+}
+
+async function completarPuestosDesdeHoja(){
+ const dias=(data&&data.dias)||[];
+ await Promise.all(dias.map(async (d,i)=>{
+  const turnos=d.turnos||[];
+  if(!turnos.length) return;
+  if(turnos.every(t=>String(t.puesto||"").trim())) return;
+  try{
+   const json=await cargarGviz("Turnos (Dia "+(d.id||i+1)+")");
+   const filas=((json.table||{}).rows)||[];
+   let n=0;
+   filas.forEach(fila=>{
+    const celdas=fila.c||[];
+    if(!textoCeldaGviz(celdas[0])) return;
+    if(turnos[n] && !String(turnos[n].puesto||"").trim()){
+     turnos[n].puesto=textoCeldaGviz(celdas[6]);
+    }
+    n++;
+   });
+  }catch(err){}
+ }));
+}
+
+async function completarTituloDesdeHoja(){
+ if(String((data&&data.titulo)||"").trim()) return;
+ try{
+  const json=await cargarGviz("Programa (Dia 1)", "D1");
+  const cell=(((json.table||{}).rows||[])[0]||{}).c;
+  const titulo=textoCeldaGviz(cell&&cell[0]);
+  if(titulo) data.titulo=titulo;
+ }catch(err){}
+}
+
+function agruparPorPuesto(dias){
+ const hojas=[];
+ (dias||[]).forEach(d=>{
+  const turnos=d.turnos||[];
+  const orden=[];
+  const grupos=new Map();
+  turnos.forEach(t=>{
+   const puesto=String(t.puesto||"").trim();
+   if(!grupos.has(puesto)){
+    grupos.set(puesto,[]);
+    orden.push(puesto);
+   }
+   grupos.get(puesto).push(t);
+  });
+  if(!orden.length) orden.push("");
+  orden.forEach(puesto=>{
+   hojas.push({
+    id:d.id,
+    nombre:d.nombre,
+    fecha:d.fecha,
+    c1:d.c1,
+    programa:d.programa||[],
+    puesto:puesto,
+    turnos:grupos.get(puesto)||[]
+   });
+  });
+ });
+ return hojas;
+}
+
+function claveDia(d,i){
+ return String((d&&d.id)!=null?d.id:i);
+}
+
+function colorTurnoEnHora(hora, turnos){
+ const m=mins(hora);
+ for(let i=0;i<turnos.length;i++){
+  if(m>=mins(turnos[i].inicio) && m<=mins(turnos[i].fin)) return COLORES[i%COLORES.length];
+ }
+ if(turnos.length && m>=mins(turnos[turnos.length-1].fin)) return COLORES[(turnos.length-1)%COLORES.length];
+ return COLORES[0];
+}
+
+function htmlVoluntario(v){
+ if(!v||!v.nombre) return "";
+ let html="<div class='voluntario'><span class='punto'></span><span class='nombre'>"+esc(v.nombre)+"</span>";
+ if(v.congregacion) html+="<span class='cong'>· "+esc(v.congregacion)+"</span>";
+ html+="</div>";
+ return html;
+}
+
+function filasPrograma(eventos, turnos){
+ const lista=[...(eventos||[])].sort((a,b)=>mins(a.inicio)-mins(b.inicio));
+ if(!lista.length) return [];
+ let horaInicio=lista[0].inicio;
+ let horaFin=lista[lista.length-1].inicio;
+ (turnos||[]).forEach(t=>{
+  if(mins(t.inicio)<mins(horaInicio)) horaInicio=t.inicio;
+  if(mins(t.fin)>mins(horaFin)) horaFin=t.fin;
+ });
+ const filas=[];
+ if(!lista.some(e=>mins(e.inicio)===mins(horaInicio))){
+  filas.push({inicio:horaInicio, evento:"Inicio de turnos", extremo:true});
+ }
+ lista.forEach(e=>filas.push({inicio:e.inicio, evento:e.evento, extremo:false}));
+ if(!lista.some(e=>mins(e.inicio)===mins(horaFin))){
+  filas.push({inicio:horaFin, evento:"Fin de turnos", extremo:true});
+ }
+ return filas;
+}
+
+function armarDias(){
+ const bar=document.getElementById("dias");
+ bar.innerHTML="";
+ const hojas=data.dias||[];
+ const vistos=new Set();
+ hojas.forEach((d,i)=>{
+  const clave=claveDia(d,i);
+  if(vistos.has(clave)) return;
+  vistos.add(clave);
+  const b=document.createElement("button");
+  b.type="button";
+  b.dataset.dia=clave;
+  b.textContent=nombreDelDia(d,i);
+  b.onclick=()=>elegirDia(clave);
+  bar.appendChild(b);
+ });
+ render(Math.min(diaActivo, Math.max(0,hojas.length-1)));
+}
+
+function elegirDia(clave){
+ const hojas=data.dias||[];
+ const actual=hojas[diaActivo]||{};
+ const puestoActual=String(actual.puesto||"").trim();
+ let indice=hojas.findIndex((d,i)=>claveDia(d,i)===clave && String(d.puesto||"").trim()===puestoActual);
+ if(indice<0) indice=hojas.findIndex((d,i)=>claveDia(d,i)===clave);
+ if(indice>=0) render(indice);
+}
+
+function actualizarSelector(i){
+ const hojas=data.dias||[];
+ const actual=hojas[i]||{};
+ const clave=claveDia(actual,i);
+ document.querySelectorAll("#dias button").forEach(b=>{
+  b.classList.toggle("active", b.dataset.dia===clave);
+ });
+ const bar=document.getElementById("puestos");
+ bar.innerHTML="";
+ const puestos=[];
+ hojas.forEach((d,n)=>{
+  if(claveDia(d,n)!==clave) return;
+  puestos.push({indice:n, puesto:String(d.puesto||"").trim()});
+ });
+ const hayPuesto=puestos.some(p=>p.puesto);
+ bar.hidden=!hayPuesto;
+ document.getElementById("dias").hidden=new Set(hojas.map((d,n)=>claveDia(d,n))).size<2 && !hayPuesto;
+ if(!hayPuesto) return;
+ puestos.forEach(p=>{
+  const b=document.createElement("button");
+  b.type="button";
+  b.textContent=p.puesto||"Sin puesto";
+  b.classList.toggle("active", p.indice===i);
+  b.onclick=()=>render(p.indice);
+  bar.appendChild(b);
+ });
+}
+
+function render(i){
+ diaActivo=i;
+ actualizarSelector(i);
+ const d=data.dias[i]||{};
+ const titulo=String((data&&data.titulo)||"").trim()||"Programa y turnos";
+ const dia=nombreDelDia(d,i);
+ const puesto=String(d.puesto||"").trim();
+ document.getElementById("titulo").textContent=titulo;
+ document.getElementById("detalleHoja").textContent=puesto?dia+" • "+puesto:dia;
+ document.title=titulo+" — "+(puesto?dia+" · "+puesto:dia);
+
+ const turnos=[...(d.turnos||[])].sort((a,b)=>mins(a.inicio)-mins(b.inicio));
+ const cajaTurnos=document.getElementById("turnos");
+ cajaTurnos.innerHTML="";
+ turnos.forEach((t,idx)=>{
+  const el=document.createElement("article");
+  el.className="turno turno-c"+(idx%5);
+  el.innerHTML="<div><div class='turno-nombre'>Turno "+(idx+1)+"</div><div class='turno-horario'>"+esc(t.inicio)+" – "+esc(t.fin)+"</div></div><div class='voluntarios'>"+htmlVoluntario(t.voluntario1)+htmlVoluntario(t.voluntario2)+(t.voluntario3?htmlVoluntario(t.voluntario3):"")+"</div>";
+  cajaTurnos.appendChild(el);
+ });
+
+ const programa=document.getElementById("programa");
+ programa.innerHTML="";
+ filasPrograma(d.programa, turnos).forEach(fila=>{
+  const el=document.createElement("div");
+  el.className=fila.extremo?"fila extremo":"fila";
+  el.style.setProperty("--color-fila", colorTurnoEnHora(fila.inicio, turnos));
+  el.innerHTML="<div class='eje'><span class='marca'></span></div><div class='hora'>"+esc(fila.inicio)+"</div><div class='txt'>"+esc(fila.evento)+"</div>";
+  programa.appendChild(el);
+ });
+}
+
+async function load(){
+ try{
+  data=await (await fetch(API)).json();
+ }catch(err){
+  document.querySelector(".app").innerHTML="<div class='error'>No se pudieron cargar los datos del programa.</div>";
+  return;
+ }
+ data.dias=(data.dias||[]).filter(d=>(d.programa||[]).length);
+ if(!data.dias.length){
+  document.querySelector(".app").innerHTML="<div class='error'>No se pudieron cargar los datos del programa.</div>";
+  return;
+ }
+ await completarFechasDesdeHoja();
+ await completarPuestosDesdeHoja();
+ await completarTituloDesdeHoja();
+ data.dias=agruparPorPuesto(data.dias);
+ armarDias();
+}
+
+load();
+
+if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+ navigator.serviceWorker.register("service-worker.js").catch(()=>{});
+}
+</script>
+</body>
+</html>

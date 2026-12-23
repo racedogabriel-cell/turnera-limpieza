@@ -1,7 +1,8 @@
-const CACHE_NAME = "turnera-limpieza-v2";
+const CACHE_NAME = "turnera-limpieza-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
+  "./movil.html",
   "./manifest.json",
   "./favicon.png",
   "./apple-touch-icon.png",
