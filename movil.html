@@ -130,6 +130,18 @@ h1{
  color:#16324f;
  white-space:nowrap;
 }
+.turno-duracion{
+ display:inline-block;
+ margin-top:3px;
+ padding:1px 6px;
+ border-radius:6px;
+ background:var(--color-turno);
+ color:#fff;
+ font-size:10px;
+ font-weight:700;
+ line-height:1.35;
+ white-space:nowrap;
+}
 .voluntarios{min-width:0}
 .voluntario{
  display:flex;
@@ -179,7 +191,14 @@ h1{
  font-weight:700;
 }
 .programa-titulo svg{flex:0 0 auto}
-#programa{padding:6px 10px 8px 6px}
+#programa{position:relative;padding:6px 10px 8px 6px}
+.linea-tramo{
+ position:absolute;
+ left:16px;
+ width:3px;
+ z-index:0;
+ pointer-events:none;
+}
 .fila{
  display:grid;
  grid-template-columns:22px 50px 1fr;
@@ -192,17 +211,6 @@ h1{
  height:100%;
  min-height:24px;
 }
-.eje::before{
- content:"";
- position:absolute;
- left:10px;
- top:0;
- bottom:0;
- width:3px;
- background:var(--color-fila,var(--t1));
-}
-.fila:first-child .eje::before{top:10px}
-.fila:last-child .eje::before{bottom:calc(100% - 10px)}
 .marca{
  position:absolute;
  left:5px;
@@ -496,6 +504,15 @@ function colorTurnoEnHora(hora, turnos){
  return COLORES[0];
 }
 
+function textoDuracion(minutos){
+ const m=Math.max(0,Math.round(minutos));
+ const h=Math.floor(m/60);
+ const r=m%60;
+ if(h && r) return h+" h "+r+" min";
+ if(h) return h+" h";
+ return r+" min";
+}
+
 function htmlVoluntario(v){
  if(!v||!v.nombre) return "";
  let html="<div class='voluntario'><span class='punto'></span><span class='nombre'>"+esc(v.nombre)+"</span>";
@@ -597,7 +614,8 @@ function render(i){
  turnos.forEach((t,idx)=>{
   const el=document.createElement("article");
   el.className="turno turno-c"+(idx%8);
-  el.innerHTML="<div><div class='turno-nombre'>Turno "+(idx+1)+"</div><div class='turno-horario'>"+esc(t.inicio)+" – "+esc(t.fin)+"</div></div><div class='voluntarios'>"+htmlVoluntario(t.voluntario1)+htmlVoluntario(t.voluntario2)+(t.voluntario3?htmlVoluntario(t.voluntario3):"")+"</div>";
+  const minutos=typeof t.duracion==="number"?t.duracion:mins(t.fin)-mins(t.inicio);
+  el.innerHTML="<div><div class='turno-nombre'>Turno "+(idx+1)+"</div><div class='turno-horario'>"+esc(t.inicio)+" – "+esc(t.fin)+"</div><div class='turno-duracion'>"+esc(textoDuracion(minutos))+"</div></div><div class='voluntarios'>"+htmlVoluntario(t.voluntario1)+htmlVoluntario(t.voluntario2)+(t.voluntario3?htmlVoluntario(t.voluntario3):"")+"</div>";
   cajaTurnos.appendChild(el);
  });
 
@@ -610,6 +628,57 @@ function render(i){
   el.innerHTML="<div class='eje'><span class='marca'></span></div><div class='hora'>"+esc(fila.inicio)+"</div><div class='txt'>"+esc(fila.evento)+"</div>";
   programa.appendChild(el);
  });
+ dibujarLineaTemporal(turnos);
+}
+
+function degradadoTramo(horaA, horaB, turnos){
+ const a=mins(horaA);
+ const b=mins(horaB);
+ const colorInicio=colorTurnoEnHora(horaA, turnos);
+ if(b<=a) return colorInicio;
+ const cortes=[];
+ (turnos||[]).forEach((t,i)=>{
+  const m=mins(t.inicio);
+  if(m>a && m<b) cortes.push({m:m, color:COLORES[i%COLORES.length]});
+ });
+ cortes.sort((x,y)=>x.m-y.m);
+ if(!cortes.length) return colorInicio;
+ const partes=[];
+ let color=colorInicio;
+ let desde=0;
+ cortes.forEach(c=>{
+  const pct=((c.m-a)/(b-a))*100;
+  partes.push(color+" "+desde+"%", color+" "+pct+"%");
+  color=c.color;
+  desde=pct;
+ });
+ partes.push(color+" "+desde+"%", color+" 100%");
+ return "linear-gradient(to bottom, "+partes.join(", ")+")";
+}
+
+function dibujarLineaTemporal(turnos){
+ const programa=document.getElementById("programa");
+ programa.querySelectorAll(".linea-tramo").forEach(el=>el.remove());
+ const filas=[...programa.querySelectorAll(".fila")];
+ if(filas.length<2) return;
+ const base=programa.getBoundingClientRect();
+ const puntos=filas.map(fila=>{
+  const marca=fila.querySelector(".marca").getBoundingClientRect();
+  return {
+   y:marca.top-base.top+marca.height/2,
+   hora:fila.querySelector(".hora").textContent
+  };
+ });
+ for(let i=0;i<puntos.length-1;i++){
+  const tramo=document.createElement("div");
+  tramo.className="linea-tramo";
+  tramo.dataset.desde=puntos[i].hora;
+  tramo.dataset.hasta=puntos[i+1].hora;
+  tramo.style.top=puntos[i].y+"px";
+  tramo.style.height=Math.max(0,puntos[i+1].y-puntos[i].y)+"px";
+  tramo.style.background=degradadoTramo(puntos[i].hora, puntos[i+1].hora, turnos);
+  programa.appendChild(tramo);
+ }
 }
 
 async function load(){
@@ -632,6 +701,17 @@ async function load(){
 }
 
 load();
+
+let redisenoTimer;
+window.addEventListener("resize",()=>{
+ clearTimeout(redisenoTimer);
+ redisenoTimer=setTimeout(()=>{
+  if(data && data.dias && data.dias[diaActivo]){
+   const turnos=[...(data.dias[diaActivo].turnos||[])].sort((a,b)=>mins(a.inicio)-mins(b.inicio));
+   dibujarLineaTemporal(turnos);
+  }
+ },80);
+});
 
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
  navigator.serviceWorker.register("service-worker.js").catch(()=>{});
