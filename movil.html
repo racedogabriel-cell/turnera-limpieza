@@ -99,7 +99,7 @@ h1{
 .turno{
  display:grid;
  grid-template-columns:132px 1fr;
- gap:6px;
+ gap:12px;
  align-items:center;
  background:var(--fondo-turno,var(--b1));
  border-radius:12px;
@@ -117,7 +117,6 @@ h1{
 .turno-c7{--color-turno:var(--t8);--fondo-turno:var(--b8)}
 .turno > div:first-child{min-width:0}
 .turno-cabecera{
- grid-column:1 / -1;
  display:flex;
  align-items:center;
  justify-content:space-between;
@@ -224,12 +223,13 @@ h1{
  width:13px;
  height:13px;
  border-radius:50%;
- background:var(--color-fila,var(--t1));
- border:2px solid var(--color-fila,var(--t1));
+ --pintura:linear-gradient(var(--color-fila,var(--t1)),var(--color-fila,var(--t1)));
+ background:var(--pintura) border-box;
+ border:2px solid transparent;
  z-index:1;
 }
 .fila.extremo .marca{
- background:#fff;
+ background:linear-gradient(#fff,#fff) padding-box,var(--pintura) border-box;
 }
 .hora{
  font-size:13px;
@@ -621,7 +621,7 @@ function render(i){
   const el=document.createElement("article");
   el.className="turno turno-c"+(idx%8);
   const minutos=typeof t.duracion==="number"?t.duracion:mins(t.fin)-mins(t.inicio);
-  el.innerHTML="<div class='turno-cabecera'><div class='turno-nombre'>Turno "+(idx+1)+"</div><div class='turno-duracion'>"+esc(textoDuracion(minutos))+"</div></div><div><div class='turno-horario'>"+esc(t.inicio)+" – "+esc(t.fin)+"</div></div><div class='voluntarios'>"+htmlVoluntario(t.voluntario1)+htmlVoluntario(t.voluntario2)+(t.voluntario3?htmlVoluntario(t.voluntario3):"")+"</div>";
+  el.innerHTML="<div><div class='turno-cabecera'><div class='turno-nombre'>Turno "+(idx+1)+"</div><div class='turno-duracion'>"+esc(textoDuracion(minutos))+"</div></div><div class='turno-horario'>"+esc(t.inicio)+" – "+esc(t.fin)+"</div></div><div class='voluntarios'>"+htmlVoluntario(t.voluntario1)+htmlVoluntario(t.voluntario2)+(t.voluntario3?htmlVoluntario(t.voluntario3):"")+"</div>";
   cajaTurnos.appendChild(el);
  });
 
@@ -637,54 +637,67 @@ function render(i){
  dibujarLineaTemporal(turnos);
 }
 
-function degradadoTramo(horaA, horaB, turnos){
- const a=mins(horaA);
- const b=mins(horaB);
- const colorInicio=colorTurnoEnHora(horaA, turnos);
- if(b<=a) return colorInicio;
- const cortes=[];
- (turnos||[]).forEach((t,i)=>{
-  const m=mins(t.inicio);
-  if(m>a && m<b) cortes.push({m:m, color:COLORES[i%COLORES.length]});
- });
- cortes.sort((x,y)=>x.m-y.m);
- if(!cortes.length) return colorInicio;
+// Altura exacta de una hora en la línea, proporcional entre los dos puntos vecinos.
+function alturaDeHora(m, puntos){
+ if(m<=puntos[0].m) return puntos[0].y;
+ for(let i=0;i<puntos.length-1;i++){
+  const a=puntos[i];
+  const b=puntos[i+1];
+  if(m===a.m) return a.y;
+  if(m<b.m) return a.y+(b.y-a.y)*(m-a.m)/(b.m-a.m);
+ }
+ return puntos[puntos.length-1].y;
+}
+
+// Colores de la línea entre dos alturas, con cortes netos en cada cambio de turno.
+function pinturaEntre(desde, hasta, cambios){
+ let color=COLORES[0];
  const partes=[];
- let color=colorInicio;
- let desde=0;
- cortes.forEach(c=>{
-  const pct=((c.m-a)/(b-a))*100;
-  partes.push(color+" "+desde+"%", color+" "+pct+"%");
+ let previo=0;
+ cambios.forEach(c=>{
+  if(c.y<=desde){ color=c.color; return; }
+  if(c.y>=hasta) return;
+  const px=c.y-desde;
+  partes.push(color+" "+previo+"px "+px+"px");
   color=c.color;
-  desde=pct;
+  previo=px;
  });
- partes.push(color+" "+desde+"%", color+" 100%");
+ partes.push(color+" "+previo+"px "+(hasta-desde)+"px");
  return "linear-gradient(to bottom, "+partes.join(", ")+")";
 }
 
 function dibujarLineaTemporal(turnos){
  const programa=document.getElementById("programa");
  programa.querySelectorAll(".linea-tramo").forEach(el=>el.remove());
- const filas=[...programa.querySelectorAll(".fila")];
- if(filas.length<2) return;
  const base=programa.getBoundingClientRect();
- const puntos=filas.map(fila=>{
-  const marca=fila.querySelector(".marca").getBoundingClientRect();
+ const puntos=[...programa.querySelectorAll(".fila")].map(fila=>{
+  const marca=fila.querySelector(".marca");
+  const caja=marca.getBoundingClientRect();
   return {
-   y:marca.top-base.top+marca.height/2,
-   hora:fila.querySelector(".hora").textContent
+   marca:marca,
+   radio:caja.height/2,
+   y:caja.top-base.top+caja.height/2,
+   m:mins(fila.querySelector(".hora").textContent)
   };
  });
- for(let i=0;i<puntos.length-1;i++){
-  const tramo=document.createElement("div");
-  tramo.className="linea-tramo";
-  tramo.dataset.desde=puntos[i].hora;
-  tramo.dataset.hasta=puntos[i+1].hora;
-  tramo.style.top=puntos[i].y+"px";
-  tramo.style.height=Math.max(0,puntos[i+1].y-puntos[i].y)+"px";
-  tramo.style.background=degradadoTramo(puntos[i].hora, puntos[i+1].hora, turnos);
-  programa.appendChild(tramo);
- }
+ if(puntos.length<2) return;
+ const cambios=(turnos||[]).map((t,i)=>({
+  y:alturaDeHora(mins(t.inicio), puntos),
+  color:COLORES[i%COLORES.length]
+ }));
+ const arriba=puntos[0].y;
+ const abajo=puntos[puntos.length-1].y;
+ const linea=document.createElement("div");
+ linea.className="linea-tramo";
+ linea.style.top=arriba+"px";
+ linea.style.height=(abajo-arriba)+"px";
+ linea.style.background=pinturaEntre(arriba, abajo, cambios);
+ programa.appendChild(linea);
+ // El inicio de la línea no tiene color anterior: su punto va entero del primer turno.
+ puntos.forEach(p=>{
+  const propios=cambios.filter(c=>c.y>arriba || p.y!==arriba);
+  p.marca.style.setProperty("--pintura", pinturaEntre(p.y-p.radio, p.y+p.radio, propios));
+ });
 }
 
 async function load(){
