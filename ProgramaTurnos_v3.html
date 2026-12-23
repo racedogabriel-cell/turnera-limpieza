@@ -25,6 +25,9 @@
  --turno-3:#9a4e0c;
  --turno-4:#6b3d99;
  --turno-5:#b4334a;
+ --turno-6:#0f6f7a;
+ --turno-7:#9a3d6b;
+ --turno-8:#3f5d2a;
  --alto-renglon:26px;
 }
 *{box-sizing:border-box}
@@ -230,6 +233,9 @@ h1{
 .turno-c2{--turno-color:var(--turno-3)}
 .turno-c3{--turno-color:var(--turno-4)}
 .turno-c4{--turno-color:var(--turno-5)}
+.turno-c5{--turno-color:var(--turno-6)}
+.turno-c6{--turno-color:var(--turno-7)}
+.turno-c7{--turno-color:var(--turno-8)}
 .turno-etiqueta{
  display:flex;
  align-items:center;
@@ -824,7 +830,7 @@ class TimelineScale{
 }
 
 function colorTurno(idx){
- const colores=["#1d4f86","#0f7a4a","#9a4e0c","#6b3d99","#b4334a"];
+ const colores=["#1d4f86","#0f7a4a","#9a4e0c","#6b3d99","#b4334a","#0f6f7a","#9a3d6b","#3f5d2a"];
  return colores[idx%colores.length];
 }
 
@@ -1565,7 +1571,7 @@ function render(i){
  // El ancho de la columna se ajusta al contenido antes de medir el programa.
  listaTurnos.forEach((t,idx)=>{
   const c=document.createElement("div");
-  c.className="turno turno-c"+(idx%5);
+  c.className="turno turno-c"+(idx%8);
   c.innerHTML=htmlTurno(t,idx);
   turnos.appendChild(c);
  });
@@ -1587,7 +1593,7 @@ function render(i){
 
  const tarjetas=listaTurnos.map((t,idx)=>{
   const c=document.createElement("div");
-  c.className="turno turno-c"+(idx%5);
+  c.className="turno turno-c"+(idx%8);
   c.innerHTML=htmlTurno(t,idx);
   c.style.height="auto";
   turnos.appendChild(c);

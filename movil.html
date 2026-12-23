@@ -23,11 +23,17 @@
  --t3:#c56a12;
  --t4:#6b3d99;
  --t5:#c4334a;
+ --t6:#0f6f7a;
+ --t7:#9a3d6b;
+ --t8:#3f5d2a;
  --b1:#eaf2fb;
  --b2:#e8f6ee;
  --b3:#fff3e6;
  --b4:#f3eef9;
  --b5:#fdecee;
+ --b6:#e6f5f6;
+ --b7:#f8eef3;
+ --b8:#eef4e8;
 }
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
@@ -106,6 +112,9 @@ h1{
 .turno-c2{--color-turno:var(--t3);--fondo-turno:var(--b3)}
 .turno-c3{--color-turno:var(--t4);--fondo-turno:var(--b4)}
 .turno-c4{--color-turno:var(--t5);--fondo-turno:var(--b5)}
+.turno-c5{--color-turno:var(--t6);--fondo-turno:var(--b6)}
+.turno-c6{--color-turno:var(--t7);--fondo-turno:var(--b7)}
+.turno-c7{--color-turno:var(--t8);--fondo-turno:var(--b8)}
 .turno > div:first-child{min-width:0}
 .turno-nombre{
  font-size:13px;
@@ -288,7 +297,7 @@ h1{
 <script>
 const API="https://script.google.com/macros/s/AKfycbzacDxSyGce6rlce53hZNA_ME210MC1Zoxw5x58qxStuEC9nOj4CeOKqzNYy4DMxD6G/exec";
 const HOJA_ID="1oP46sUqwBglybTt2GOQX5ZxsWND0RVTBFPzsotgbOWc";
-const COLORES=["#1d4f86","#0f7a4a","#c56a12","#6b3d99","#c4334a"];
+const COLORES=["#1d4f86","#0f7a4a","#c56a12","#6b3d99","#c4334a","#0f6f7a","#9a3d6b","#3f5d2a"];
 
 let data;
 let diaActivo=0;
@@ -478,7 +487,10 @@ function claveDia(d,i){
 function colorTurnoEnHora(hora, turnos){
  const m=mins(hora);
  for(let i=0;i<turnos.length;i++){
-  if(m>=mins(turnos[i].inicio) && m<=mins(turnos[i].fin)) return COLORES[i%COLORES.length];
+  if(mins(turnos[i].inicio)===m) return COLORES[i%COLORES.length];
+ }
+ for(let i=0;i<turnos.length;i++){
+  if(m>mins(turnos[i].inicio) && m<=mins(turnos[i].fin)) return COLORES[i%COLORES.length];
  }
  if(turnos.length && m>=mins(turnos[turnos.length-1].fin)) return COLORES[(turnos.length-1)%COLORES.length];
  return COLORES[0];
@@ -584,7 +596,7 @@ function render(i){
  cajaTurnos.innerHTML="";
  turnos.forEach((t,idx)=>{
   const el=document.createElement("article");
-  el.className="turno turno-c"+(idx%5);
+  el.className="turno turno-c"+(idx%8);
   el.innerHTML="<div><div class='turno-nombre'>Turno "+(idx+1)+"</div><div class='turno-horario'>"+esc(t.inicio)+" – "+esc(t.fin)+"</div></div><div class='voluntarios'>"+htmlVoluntario(t.voluntario1)+htmlVoluntario(t.voluntario2)+(t.voluntario3?htmlVoluntario(t.voluntario3):"")+"</div>";
   cajaTurnos.appendChild(el);
  });
