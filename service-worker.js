@@ -1,4 +1,4 @@
-const CACHE_NAME = "turnera-limpieza-v5";
+const CACHE_NAME = "turnera-limpieza-v6";
 const APP_SHELL = [
   "./",
   "./index.html",

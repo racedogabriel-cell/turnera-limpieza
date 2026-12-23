@@ -116,6 +116,13 @@ h1{
 .turno-c6{--color-turno:var(--t7);--fondo-turno:var(--b7)}
 .turno-c7{--color-turno:var(--t8);--fondo-turno:var(--b8)}
 .turno > div:first-child{min-width:0}
+.turno-cabecera{
+ grid-column:1 / -1;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px;
+}
 .turno-nombre{
  font-size:13px;
  font-weight:700;
@@ -131,8 +138,7 @@ h1{
  white-space:nowrap;
 }
 .turno-duracion{
- display:inline-block;
- margin-top:3px;
+ flex:0 0 auto;
  padding:1px 6px;
  border-radius:6px;
  background:var(--color-turno);
@@ -615,7 +621,7 @@ function render(i){
   const el=document.createElement("article");
   el.className="turno turno-c"+(idx%8);
   const minutos=typeof t.duracion==="number"?t.duracion:mins(t.fin)-mins(t.inicio);
-  el.innerHTML="<div><div class='turno-nombre'>Turno "+(idx+1)+"</div><div class='turno-horario'>"+esc(t.inicio)+" – "+esc(t.fin)+"</div><div class='turno-duracion'>"+esc(textoDuracion(minutos))+"</div></div><div class='voluntarios'>"+htmlVoluntario(t.voluntario1)+htmlVoluntario(t.voluntario2)+(t.voluntario3?htmlVoluntario(t.voluntario3):"")+"</div>";
+  el.innerHTML="<div class='turno-cabecera'><div class='turno-nombre'>Turno "+(idx+1)+"</div><div class='turno-duracion'>"+esc(textoDuracion(minutos))+"</div></div><div><div class='turno-horario'>"+esc(t.inicio)+" – "+esc(t.fin)+"</div></div><div class='voluntarios'>"+htmlVoluntario(t.voluntario1)+htmlVoluntario(t.voluntario2)+(t.voluntario3?htmlVoluntario(t.voluntario3):"")+"</div>";
   cajaTurnos.appendChild(el);
  });
 
