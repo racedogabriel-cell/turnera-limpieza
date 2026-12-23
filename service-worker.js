@@ -1,7 +1,5 @@
-const CACHE_NAME = "turnera-limpieza-v7";
+const CACHE_NAME = "turnera-limpieza-v8";
 const APP_SHELL = [
-  "./",
-  "./index.html",
   "./movil.html",
   "./manifest.json",
   "./favicon.png",
@@ -43,6 +41,6 @@ self.addEventListener("fetch", (event) => {
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         return response;
       })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match("./index.html")))
+      .catch(() => caches.match(event.request).then((cached) => cached || (event.request.mode === "navigate" ? caches.match("./movil.html") : Response.error())))
   );
 });

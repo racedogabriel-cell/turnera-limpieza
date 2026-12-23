@@ -2,6 +2,10 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<script>
+// La app instalada muestra solo la vista móvil, también si se instaló desde esta página.
+if(matchMedia("(display-mode: standalone)").matches || navigator.standalone===true) location.replace("movil.html");
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1b3f6d">
 <meta name="description" content="Programa y turnos de limpieza.">

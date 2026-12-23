@@ -4,11 +4,11 @@
   "short_name": "Limpieza",
   "description": "Programa y turnos de limpieza.",
   "lang": "es-AR",
-  "start_url": "./",
+  "start_url": "./movil.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#e4edf4",
-  "theme_color": "#1b3f6d",
+  "theme_color": "#0d2f57",
   "icons": [
     {
       "src": "icons/icon-192.png",
