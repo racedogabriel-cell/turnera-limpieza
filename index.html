@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1b3f6d">
+<meta name="description" content="Programa y turnos de limpieza.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Limpieza">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Programa & Turnos</title>
+<style>
+:root{
+ --marca:#1b3f6d;
+ --fondo:#f2f7fb;
+ --texto:#1a3354;
+ --texto-suave:#4f6275;
+ --azul:#1d4f86;
+ --turno-1:#1d4f86;
+ --turno-2:#0f7a4a;
+ --turno-3:#9a4e0c;
+ --turno-4:#6b3d99;
+ --turno-5:#b4334a;
+ --alto-renglon:26px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+ margin:0;
+ font-family:"Segoe UI",system-ui,sans-serif;
+ background:#e4edf4;
+ color:var(--texto);
+ -webkit-font-smoothing:antialiased;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:18px;
+ padding:8px;
+ overflow:hidden;
+}
+.page{
+ position:relative;
+ width:900px;
+ height:1200px;
+ flex:0 0 auto;
+ display:flex;
+ flex-direction:column;
+ overflow:hidden;
+ background:var(--fondo);
+ border-radius:10px;
+ box-shadow:0 10px 30px rgba(20,45,75,.16);
+ transform-origin:center center;
+}
+header{
+ display:flex;
+ align-items:center;
+ gap:14px;
+ background:var(--marca);
+ color:#fff;
+ padding:14px 22px 16px;
+ flex:0 0 auto;
+ border-bottom:4px solid #4f8fbe;
+}
+.logo{
+ width:44px;
+ height:44px;
+ flex:0 0 auto;
+ border-radius:10px;
+ object-fit:cover;
+ background:#fff;
+}
+.titulo-bloque{min-width:0;flex:1 1 auto}
+h1{
+ margin:0;
+ font-size:20px;
+ font-weight:700;
+ letter-spacing:.01em;
+ line-height:1.2;
+}
+.subtitulo{
+ margin:5px 0 0;
+ font-size:15px;
+ font-weight:700;
+ letter-spacing:.03em;
+ text-transform:uppercase;
+ color:rgba(255,255,255,.92);
+}
+.panel{
+ flex:0 0 196px;
+ width:196px;
+ align-self:center;
+ display:flex;
+ flex-direction:column;
+ gap:16px;
+ padding:16px 14px;
+ background:#fff;
+ border-radius:12px;
+ box-shadow:0 8px 22px rgba(20,45,75,.12);
+ max-height:calc(100vh - 24px);
+ overflow:auto;
+}
+.panel h2{
+ margin:0 0 8px;
+ font-size:12px;
+ font-weight:700;
+ letter-spacing:.06em;
+ text-transform:uppercase;
+ color:var(--texto-suave);
+}
+.acciones{
+ display:flex;
+ flex-direction:column;
+ gap:8px;
+ margin-top:auto;
+}
+.acciones button{
+ padding:9px 12px;
+ border:1px solid var(--marca);
+ border-radius:10px;
+ background:transparent;
+ color:var(--marca);
+ cursor:pointer;
+ font:inherit;
+ font-size:13px;
+ font-weight:600;
+}
+.acciones button:hover{background:#eef4fa}
+.acciones button:disabled{opacity:.55;cursor:default}
+#aviso{
+ position:absolute;
+ left:18px;
+ right:18px;
+ bottom:16px;
+ z-index:8;
+ padding:10px 14px;
+ border-radius:10px;
+ background:#1b3f6d;
+ color:#fff;
+ font-size:14px;
+ box-shadow:0 8px 20px rgba(20,45,75,.22);
+}
+#aviso.error{background:#9b2c2c}
+#soltar{
+ display:none;
+ position:absolute;
+ inset:0;
+ z-index:9;
+ align-items:center;
+ justify-content:center;
+ background:rgba(27,63,109,.78);
+ color:#fff;
+ font-size:22px;
+ font-weight:700;
+}
+#soltar.visible{display:flex}
+#dias,
+#puestos{
+ display:flex;
+ flex-direction:column;
+ gap:6px;
+}
+#dias button,
+#puestos button{
+ padding:9px 12px;
+ border:0;
+ border-radius:10px;
+ background:#eef4fa;
+ color:var(--marca);
+ cursor:pointer;
+ font:inherit;
+ font-size:13px;
+ font-weight:600;
+ text-align:left;
+}
+#dias button:hover,
+#puestos button:hover{background:#dce8f4}
+#dias button.active,
+#puestos button.active{
+ color:#fff;
+ background:var(--marca);
+}
+#grid{
+ display:grid;
+ grid-template-columns:var(--col-turnos, max-content) 1fr;
+ flex:1 1 auto;
+ min-height:0;
+ overflow:hidden;
+ background:var(--fondo);
+}
+.col{
+ position:relative;
+ min-height:200px;
+ background:transparent;
+}
+.layer{
+ position:absolute;
+ left:0;
+ right:0;
+ top:28px;
+ bottom:0;
+ overflow:visible;
+}
+.col-turnos{
+ width:var(--col-turnos, max-content);
+}
+.turno{
+ position:absolute;
+ left:18px;
+ right:auto;
+ width:max-content;
+ max-width:none;
+ box-sizing:border-box;
+ display:flex;
+ flex-direction:column;
+ justify-content:flex-start;
+ background:#fff;
+ padding:12px 14px 12px 16px;
+ border-radius:12px;
+ border-left:5px solid var(--turno-color, var(--azul));
+ box-shadow:0 4px 12px rgba(27,63,109,.10);
+ overflow:visible;
+ color:var(--texto);
+}
+.turno-c0{--turno-color:var(--turno-1)}
+.turno-c1{--turno-color:var(--turno-2)}
+.turno-c2{--turno-color:var(--turno-3)}
+.turno-c3{--turno-color:var(--turno-4)}
+.turno-c4{--turno-color:var(--turno-5)}
+.turno-etiqueta{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px;
+ margin-bottom:2px;
+}
+.turno .nombre-turno{
+ font-size:16px;
+ font-weight:700;
+ color:var(--texto);
+}
+.turno .duracion{
+ flex:0 0 auto;
+ display:inline-flex;
+ align-items:center;
+ padding:3px 9px;
+ border-radius:6px;
+ background:var(--turno-color, var(--azul));
+ color:#fff;
+ font-size:13px;
+ font-weight:700;
+ line-height:1.3;
+ white-space:nowrap;
+ font-variant-numeric:tabular-nums;
+}
+.turno .horario{
+ font-weight:700;
+ font-size:24px;
+ letter-spacing:.01em;
+ color:var(--texto);
+ line-height:1.2;
+ white-space:nowrap;
+ margin:0 0 8px;
+}
+.turno .r{
+ position:relative;
+ margin:0;
+ padding:0 0 0 14px;
+ line-height:1.45;
+ white-space:nowrap;
+ font-size:15px;
+}
+.turno .r::before{
+ content:"";
+ position:absolute;
+ left:0;
+ top:.55em;
+ width:5px;
+ height:5px;
+ border-radius:50%;
+ background:var(--turno-color, var(--azul));
+}
+.turno .nombre{
+ font-weight:700;
+ font-size:15px;
+ color:var(--texto);
+}
+.turno .sep{
+ font-weight:400;
+ color:#8aa0b3;
+ margin:0 .25em;
+}
+.turno .cong{
+ font-weight:400;
+ font-size:14px;
+ color:#4f6275;
+}
+.eje{
+ position:absolute;
+ left:0;
+ top:0;
+ bottom:0;
+ width:52px;
+ pointer-events:none;
+ z-index:2;
+}
+.eje svg{
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+ overflow:visible;
+}
+.event{
+ position:absolute;
+ left:52px;
+ right:14px;
+ height:auto;
+ margin:0;
+ padding:0;
+ display:flex;
+ align-items:flex-start;
+ gap:14px;
+ z-index:1;
+}
+.event .hora{
+ flex:0 0 58px;
+ width:58px;
+ font-size:18px;
+ font-weight:700;
+ text-align:left;
+ color:var(--azul);
+ line-height:var(--alto-renglon);
+ font-variant-numeric:tabular-nums;
+}
+.event .txt{
+ flex:1;
+ min-width:0;
+ font-size:20px;
+ font-weight:400;
+ color:var(--texto);
+ line-height:1.35;
+}
+.event.extremo .hora,
+.event.extremo .txt{
+ color:#526477;
+ font-weight:600;
+}
+.event.midiendo{
+ position:relative;
+ left:auto;
+ right:auto;
+ width:auto;
+ margin:0 14px 0 52px;
+ visibility:hidden;
+ pointer-events:none;
+ top:auto;
+}
+.error{
+ padding:24px;
+ color:#9b2c2c;
+ font-size:14px;
+}
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+ <img class="logo" src="icons/icon-192.png" alt="">
+ <div class="titulo-bloque">
+  <h1 id="titulo">Programa &amp; Turnos</h1>
+  <p class="subtitulo" id="detalleHoja"></p>
+ </div>
+</header>
+
+<div id="grid">
+ <div class="col col-turnos"><div id="turnos" class="layer"></div></div>
+ <div class="col col-programa">
+  <div id="programa" class="layer">
+   <div class="eje" id="eje"></div>
+  </div>
+ </div>
+</div>
+<div id="aviso" hidden></div>
+<div id="soltar">Soltá el archivo del programa</div>
+</div>
+<aside class="panel">
+ <div>
+  <h2>Día</h2>
+  <div id="dias"></div>
+ </div>
+ <div id="bloquePuestos">
+  <h2>Puesto</h2>
+  <div id="puestos"></div>
+ </div>
+ <div class="acciones">
+  <button type="button" id="btnImportar">Importar</button>
+  <button type="button" id="btnHoja" hidden>Hoja</button>
+  <input type="file" id="archivoPrograma" accept=".epub,.jwpub,.rtf,application/epub+zip,application/rtf" hidden>
+ </div>
+</aside>
+
+<script>
+const API="https://script.google.com/macros/s/AKfycbzacDxSyGce6rlce53hZNA_ME210MC1Zoxw5x58qxStuEC9nOj4CeOKqzNYy4DMxD6G/exec";
+const HOJA_ID="1oP46sUqwBglybTt2GOQX5ZxsWND0RVTBFPzsotgbOWc";
+
+const CONFIG={
+ altoFila:1,
+ separacionFila:8
+};
+
+let ALTO_HEAD=28;
+let ALTO_RENGLON=26;
+
+let data;
+let datosHoja=null;
+let diaActivo=0;
+const CLAVE_IMPORT="turnera.programaImportado.v1";
+const HOJA_ANCHO=900;
+const HOJA_ALTO=1200;
+
+function mins(t){
+ let[a,b]=String(t).split(":").map(Number);
+ return a*60+b;
+}
+
+function esc(valor){
+ return String(valor==null?"":valor)
+  .replace(/&/g,"&amp;")
+  .replace(/</g,"&lt;")
+  .replace(/>/g,"&gt;")
+  .replace(/"/g,"&quot;");
+}
+
+function textoDuracion(minutos){
+ const m=Math.max(0,Math.round(minutos));
+ const h=Math.floor(m/60);
+ const r=m%60;
+ if(h && r) return h+" h "+r+" min";
+ if(h) return h+" h";
+ return r+" min";
+}
+
+function htmlVoluntario(v){
+ if(!v||!v.nombre) return "";
+ let html="<div class='r'><span class='nombre'>"+esc(v.nombre)+"</span>";
+ if(v.congregacion) html+="<span class='sep'>·</span><span class='cong'>"+esc(v.congregacion)+"</span>";
+ html+="</div>";
+ return html;
+}
+
+function htmlTurno(t,idx){
+ const minutos=typeof t.duracion==="number"?t.duracion:mins(t.fin)-mins(t.inicio);
+ let html="<div class='turno-etiqueta'><div class='nombre-turno'>Turno "+(idx+1)+"</div><span class='duracion'>"+textoDuracion(minutos)+"</span></div>";
+ html+="<div class='horario'>"+esc(t.inicio)+" - "+esc(t.fin)+"</div>";
+ html+=htmlVoluntario(t.voluntario1);
+ html+=htmlVoluntario(t.voluntario2);
+ if(t.voluntario3) html+=htmlVoluntario(t.voluntario3);
+ return html;
+}
+
+function htmlEvento(e){
+ return "<span class='hora'>"+esc(e.inicio)+"</span><span class='txt'>"+esc(e.evento)+"</span>";
+}
+
+function capitalizar(texto){
+ const t=String(texto||"").trim();
+ if(!t) return "";
+ return t.charAt(0).toUpperCase()+t.slice(1);
+}
+
+function etiquetaFechaCorta(texto){
+ const t=String(texto||"").trim();
+ if(!t) return "";
+ const compacto=t.match(/^([A-Za-záéíóúñÁÉÍÓÚÑ]+)\s*[-–]\s*(\d{1,2})$/);
+ if(compacto) return capitalizar(compacto[1].toLowerCase())+" "+compacto[2];
+ const larga=t.match(/^([A-Za-záéíóúñÁÉÍÓÚÑ]+)\s+(\d{1,2})\s+de\s+/i);
+ if(larga) return capitalizar(larga[1].toLowerCase())+" "+larga[2];
+ const iso=t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+ if(iso){
+  const fecha=new Date(+iso[1],+iso[2]-1,+iso[3]);
+  const dias=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+  return dias[fecha.getDay()]+" "+Number(iso[3]);
+ }
+ return t;
+}
+
+function etiquetaFechaLarga(fecha){
+ const dias=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+ const meses=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+ return dias[fecha.getDay()]+" "+fecha.getDate()+" de "+meses[fecha.getMonth()];
+}
+
+function nombreDelDia(d,i){
+ const candidatos=[d&&d.nombre,d&&d.fecha,d&&d.c1,d&&d.dia,d&&d.etiqueta];
+ for(let n=0;n<candidatos.length;n++){
+  const texto=etiquetaFechaCorta(candidatos[n]);
+  if(texto && !/^d[ií]a\s*\d+$/i.test(texto)) return texto;
+ }
+ return String((d&&d.nombre)||("Día "+(i+1))).trim();
+}
+
+function nombreHoja(d,i){
+ const dia=nombreDelDia(d,i);
+ const puesto=String((d&&d.puesto)||"").trim();
+ return puesto?dia+" · "+puesto:dia;
+}
+
+function fechaDesdeGviz(valor){
+ const m=String(valor||"").match(/Date\((\d+),(\d+),(\d+)\)/);
+ if(!m) return null;
+ return new Date(+m[1],+m[2],+m[3]);
+}
+
+function cargarGviz(hoja, rango){
+ return new Promise((resolve,reject)=>{
+  const cb="gvizHoja"+Date.now()+Math.random().toString(16).slice(2);
+  const script=document.createElement("script");
+  const limpiar=()=>{
+   clearTimeout(timer);
+   try{ delete window[cb]; }catch(e){ window[cb]=undefined; }
+   if(script.parentNode) script.parentNode.removeChild(script);
+  };
+  const timer=setTimeout(()=>{
+   limpiar();
+   reject(new Error("timeout"));
+  },8000);
+  window[cb]=json=>{
+   limpiar();
+   resolve(json);
+  };
+  script.onerror=()=>{
+   limpiar();
+   reject(new Error("gviz"));
+  };
+  let src="https://docs.google.com/spreadsheets/d/"+HOJA_ID+"/gviz/tq?sheet="+encodeURIComponent(hoja)+"&tqx=responseHandler:"+cb;
+  if(rango) src+="&range="+encodeURIComponent(rango)+"&headers=0";
+  script.src=src;
+  document.head.appendChild(script);
+ });
+}
+
+function cargarFechaGviz(hoja){
+ return cargarGviz(hoja, "C1");
+}
+
+async function completarFechasDesdeHoja(){
+ const dias=(data&&data.dias)||[];
+ await Promise.all(dias.map(async (d,i)=>{
+  const yaTieneFecha=etiquetaFechaCorta(d&&d.fecha)||etiquetaFechaCorta(d&&d.c1)||etiquetaFechaCorta(d&&d.nombre);
+  if(yaTieneFecha && !/^d[ií]a\s*\d+$/i.test(yaTieneFecha)) return;
+  try{
+   const hoja="Programa (Dia "+(d.id||i+1)+")";
+   const json=await cargarFechaGviz(hoja);
+   const cell=(((json.table||{}).rows||[])[0]||{}).c[0]||{};
+   const fecha=fechaDesdeGviz(cell.v);
+   if(fecha){
+    const nombres=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+    d.nombre=nombres[fecha.getDay()]+" "+fecha.getDate();
+    d.fecha=etiquetaFechaLarga(fecha);
+    d.c1=String(cell.f||d.nombre);
+    return;
+   }
+   if(cell.f){
+    d.c1=String(cell.f);
+    d.nombre=etiquetaFechaCorta(cell.f);
+    d.fecha=d.nombre;
+   }
+  }catch(err){}
+ }));
+}
+
+function textoCeldaGviz(celda){
+ if(!celda) return "";
+ if(celda.f!=null && String(celda.f).trim()) return String(celda.f).trim();
+ if(celda.v==null) return "";
+ return String(celda.v).trim();
+}
+
+async function completarPuestosDesdeHoja(){
+ const dias=(data&&data.dias)||[];
+ await Promise.all(dias.map(async (d,i)=>{
+  const turnos=d.turnos||[];
+  if(!turnos.length) return;
+  if(turnos.every(t=>String(t.puesto||"").trim())) return;
+  try{
+   const hoja="Turnos (Dia "+(d.id||i+1)+")";
+   const json=await cargarGviz(hoja);
+   const filas=((json.table||{}).rows)||[];
+   let n=0;
+   filas.forEach(fila=>{
+    const celdas=fila.c||[];
+    if(!textoCeldaGviz(celdas[0])) return;
+    if(turnos[n] && !String(turnos[n].puesto||"").trim()){
+     turnos[n].puesto=textoCeldaGviz(celdas[6]);
+    }
+    n++;
+   });
+  }catch(err){}
+ }));
+}
+
+function agruparPorPuesto(dias){
+ const hojas=[];
+ (dias||[]).forEach(d=>{
+  const turnos=d.turnos||[];
+  const orden=[];
+  const grupos=new Map();
+  turnos.forEach(t=>{
+   const puesto=String(t.puesto||"").trim();
+   if(!grupos.has(puesto)){
+    grupos.set(puesto,[]);
+    orden.push(puesto);
+   }
+   grupos.get(puesto).push(t);
+  });
+  if(!orden.length) orden.push("");
+  orden.forEach(puesto=>{
+   hojas.push({
+    id:d.id,
+    nombre:d.nombre,
+    fecha:d.fecha,
+    c1:d.c1,
+    programa:d.programa||[],
+    puesto:puesto,
+    turnos:grupos.get(puesto)||[]
+   });
+  });
+ });
+ return hojas;
+}
+
+function alturaUtilHoja(){
+ const grid=document.getElementById("grid");
+ return Math.max(1,grid.clientHeight-ALTO_HEAD);
+}
+
+function extremosTimeline(eventos,listaTurnos){
+ let horaInicio=eventos[0].inicio;
+ let horaFin=eventos[eventos.length-1].inicio;
+ (listaTurnos||[]).forEach(t=>{
+  if(mins(t.inicio)<mins(horaInicio)) horaInicio=t.inicio;
+  if(mins(t.fin)>mins(horaFin)) horaFin=t.fin;
+ });
+ return{
+  horaInicio,
+  horaFin,
+  hasLead:mins(horaInicio)<mins(eventos[0].inicio),
+  hasTrail:mins(horaFin)>mins(eventos[eventos.length-1].inicio)
+ };
+}
+
+function medirAltoMarcaExtremo(){
+ const ev=document.createElement("div");
+ ev.className="event extremo midiendo";
+ ev.innerHTML=htmlEvento({inicio:"08:00",evento:"Inicio de turnos"});
+ programa.appendChild(ev);
+ const alto=Math.max(1,Math.ceil(ev.offsetHeight));
+ ev.remove();
+ return alto;
+}
+
+function medirAlturasEventos(eventos){
+ const medidores=eventos.map(e=>{
+  const ev=document.createElement("div");
+  ev.className="event midiendo";
+  ev.innerHTML=htmlEvento(e);
+  programa.appendChild(ev);
+  return ev;
+ });
+ const alturas=medidores.map(ev=>Math.max(1,Math.ceil(ev.offsetHeight)));
+ medidores.forEach(ev=>ev.remove());
+ return alturas;
+}
+
+function prepararDistribucionEditorial(eventos,listaTurnos){
+ const page=document.querySelector(".page");
+ page.style.height=HOJA_ALTO+"px";
+
+ const n=eventos.length;
+ if(!n){
+  CONFIG.altoFila=1;
+  CONFIG.separacionFila=0;
+  return {filas:[], alturas:[], gap:0, offset:0, alturaCapa:alturaUtilHoja()};
+ }
+
+ const alturas=medirAlturasEventos(eventos);
+ const extremos=extremosTimeline(eventos,listaTurnos);
+ const altoMarca=(extremos.hasLead||extremos.hasTrail)?medirAltoMarcaExtremo():0;
+ const filas=[];
+ if(extremos.hasLead && !eventos.some(e=>mins(e.inicio)===mins(extremos.horaInicio))){
+  filas.push({inicio:extremos.horaInicio, evento:"Inicio de turnos", alto:altoMarca, extremo:true});
+ }
+ eventos.forEach((e,i)=>{
+  filas.push({inicio:e.inicio, evento:e.evento, alto:alturas[i], extremo:false});
+ });
+ if(extremos.hasTrail && !eventos.some(e=>mins(e.inicio)===mins(extremos.horaFin))){
+  filas.push({inicio:extremos.horaFin, evento:"Fin de turnos", alto:altoMarca, extremo:true});
+ }
+
+ const padTop=4;
+ const padBottom=16;
+ const minGap=8;
+ const suma=filas.reduce((total,fila)=>total+fila.alto,0);
+ const huecos=Math.max(0,filas.length-1);
+ const minimo=padTop+suma+minGap*huecos+padBottom;
+
+ let util=alturaUtilHoja();
+ if(minimo>util){
+  page.style.height=(HOJA_ALTO+(minimo-util))+"px";
+  util=alturaUtilHoja();
+ }
+
+ let gap=huecos?(util-padTop-padBottom-suma)/huecos:0;
+ if(gap<minGap) gap=minGap;
+
+ let y=padTop;
+ filas.forEach((fila,i)=>{
+  fila.top=y;
+  fila.punto=y+Math.min(ALTO_RENGLON,fila.alto)/2;
+  y+=fila.alto+(i<filas.length-1?gap:0);
+ });
+
+ CONFIG.altoFila=1;
+ CONFIG.separacionFila=gap;
+
+ const alturaCapa=Math.max(util, Math.ceil(y+padBottom));
+ return {filas, alturas, gap, offset:0, alturaCapa};
+}
+
+class TimelineScale{
+ constructor(filas){
+  this.segmentos=[];
+  this.puntos=(filas||[]).map(fila=>({
+   hora:fila.inicio,
+   minutos:mins(fila.inicio),
+   y:fila.punto
+  }));
+
+  for(let i=0;i<this.puntos.length-1;i++){
+   this.segmentos.push({
+    inicio:this.puntos[i].hora,
+    fin:this.puntos[i+1].hora,
+    yInicio:this.puntos[i].y,
+    yFin:this.puntos[i+1].y
+   });
+  }
+
+  this.yMin=0;
+  this.alturaTotal=this.puntos.length?this.puntos[this.puntos.length-1].y:0;
+ }
+
+ posicion(hora){
+  const m=mins(hora);
+  const puntos=this.puntos;
+  const segs=this.segmentos;
+
+  if(!puntos.length) return 0;
+  if(puntos.length===1) return puntos[0].y;
+
+  if(m<=puntos[0].minutos){
+   return this._interpolar(segs[0],m);
+  }
+
+  if(m>=puntos[puntos.length-1].minutos){
+   return this._interpolar(segs[segs.length-1],m);
+  }
+
+  for(const seg of segs){
+   const a=mins(seg.inicio);
+   const b=mins(seg.fin);
+   if(m>=a && m<=b){
+    return this._interpolar(seg,m);
+   }
+  }
+
+  return puntos[puntos.length-1].y;
+ }
+
+ _interpolar(seg,m){
+  const a=mins(seg.inicio);
+  const b=mins(seg.fin);
+  if(b===a) return seg.yInicio;
+  const t=(m-a)/(b-a);
+  return seg.yInicio+t*(seg.yFin-seg.yInicio);
+ }
+}
+
+function colorTurno(idx){
+ const colores=["#1d4f86","#0f7a4a","#9a4e0c","#6b3d99","#b4334a"];
+ return colores[idx%colores.length];
+}
+
+function pathLlave(x,y1,y2){
+ const alto=Math.max(0,y2-y1);
+ if(alto<12) return "";
+ const medio=(y1+y2)/2;
+ const gancho=Math.min(12,alto/4);
+ const punta=x-10;
+ const codo=x-5;
+ return [
+  "M",x,y1,
+  "Q",codo,y1,codo,y1+gancho,
+  "L",codo,medio-gancho,
+  "Q",codo,medio,punta,medio,
+  "Q",codo,medio,codo,medio+gancho,
+  "L",codo,y2-gancho,
+  "Q",codo,y2,x,y2
+ ].join(" ");
+}
+
+function dibujarEje(eventos,listaTurnos,escala,origen,alturaTotal,extremos,marcasExtra){
+ const eje=document.getElementById("eje");
+ eje.innerHTML="";
+ const ns="http://www.w3.org/2000/svg";
+ const svg=document.createElementNS(ns,"svg");
+ const ancho=eje.clientWidth||52;
+ const lineaX=ancho-20;
+ svg.setAttribute("width",String(ancho));
+ svg.setAttribute("height",String(alturaTotal));
+ svg.setAttribute("viewBox","0 0 "+ancho+" "+alturaTotal);
+
+ const yDe=hora=>escala.posicion(hora)-origen;
+
+ let yArriba=eventos.length?yDe(eventos[0].inicio):0;
+ let yAbajo=eventos.length?yDe(eventos[eventos.length-1].inicio):alturaTotal;
+ if(extremos.hasLead) yArriba=yDe(extremos.horaInicio);
+ if(extremos.hasTrail) yAbajo=yDe(extremos.horaFin);
+ marcasExtra.forEach(m=>{
+  const y=yDe(m.inicio);
+  yArriba=Math.min(yArriba,y);
+  yAbajo=Math.max(yAbajo,y);
+ });
+
+ const linea=document.createElementNS(ns,"line");
+ linea.setAttribute("x1",String(lineaX));
+ linea.setAttribute("x2",String(lineaX));
+ linea.setAttribute("y1",String(yArriba));
+ linea.setAttribute("y2",String(yAbajo));
+ linea.setAttribute("stroke","#6aa0c4");
+ linea.setAttribute("stroke-width","2");
+ svg.appendChild(linea);
+
+ listaTurnos.forEach((t,idx)=>{
+  const y1=yDe(t.inicio);
+  const y2=yDe(t.fin);
+  const path=document.createElementNS(ns,"path");
+  const d=pathLlave(lineaX-12,y1+2,y2-2);
+  if(!d) return;
+  path.setAttribute("d",d);
+  path.setAttribute("fill","none");
+  path.setAttribute("stroke",colorTurno(idx));
+  path.setAttribute("stroke-width","3");
+  path.setAttribute("stroke-linecap","round");
+  path.setAttribute("stroke-linejoin","round");
+  svg.appendChild(path);
+ });
+
+ eventos.forEach(e=>{
+  const punto=document.createElementNS(ns,"circle");
+  punto.setAttribute("cx",String(lineaX));
+  punto.setAttribute("cy",String(yDe(e.inicio)));
+  punto.setAttribute("r","6");
+  punto.setAttribute("fill","#2f6ea8");
+  svg.appendChild(punto);
+ });
+
+ marcasExtra.forEach(m=>{
+  const punto=document.createElementNS(ns,"circle");
+  punto.setAttribute("cx",String(lineaX));
+  punto.setAttribute("cy",String(yDe(m.inicio)));
+  punto.setAttribute("r","6");
+  punto.setAttribute("fill", "#f2f7fb");
+  punto.setAttribute("stroke","#5b8fb5");
+  punto.setAttribute("stroke-width","2");
+  svg.appendChild(punto);
+ });
+
+ eje.appendChild(svg);
+}
+
+function mostrarAviso(texto, esError){
+ const aviso=document.getElementById("aviso");
+ aviso.hidden=!texto;
+ aviso.textContent=texto||"";
+ aviso.classList.toggle("error", !!esError);
+ clearTimeout(mostrarAviso.timer);
+ if(texto && !esError){
+  mostrarAviso.timer=setTimeout(()=>{ aviso.hidden=true; }, 4200);
+ }
+}
+
+function leerImportacion(){
+ try{
+  const crudo=localStorage.getItem(CLAVE_IMPORT);
+  if(!crudo) return null;
+  const dato=JSON.parse(crudo);
+  if(!dato || !Array.isArray(dato.dias) || !dato.dias.length) return null;
+  return dato;
+ }catch(err){
+  return null;
+ }
+}
+
+function guardarImportacion(paquete){
+ localStorage.setItem(CLAVE_IMPORT, JSON.stringify(paquete));
+}
+
+function borrarImportacion(){
+ localStorage.removeItem(CLAVE_IMPORT);
+}
+
+function actualizarOrigen(){
+ const btn=document.getElementById("btnHoja");
+ btn.hidden=!leerImportacion();
+}
+
+function tituloAsamblea(){
+ return String((data&&data.titulo)||"").trim();
+}
+
+async function completarTituloDesdeHoja(){
+ if(tituloAsamblea()) return;
+ try{
+  const json=await cargarGviz("Programa (Dia 1)", "D1");
+  const cell=(((json.table||{}).rows||[])[0]||{}).c;
+  const titulo=textoCeldaGviz(cell&&cell[0]);
+  if(titulo) data.titulo=titulo;
+ }catch(err){}
+}
+
+function aplicarProgramaGuardado(){
+ const imp=leerImportacion();
+ if(!imp || !datosHoja) return;
+ const base=datosHoja.dias||[];
+ data.dias=imp.dias.map((d,i)=>{
+  const hoja=base[i]||base[0]||{};
+  return {
+   id:i+1,
+   nombre:hoja.nombre||d.nombre||("Día "+(i+1)),
+   fecha:hoja.fecha||d.nombre||"",
+   c1:hoja.c1||"",
+   programa:d.programa||[],
+   turnos:hoja.turnos||[]
+  };
+ });
+ data.importado=imp;
+}
+
+function claveDia(d,i){
+ return String((d&&d.id)!=null?d.id:i);
+}
+
+function armarDias(){
+ const bar=document.getElementById("dias");
+ bar.innerHTML="";
+ const hojas=data.dias||[];
+ const vistos=new Set();
+ hojas.forEach((d,i)=>{
+  const clave=claveDia(d,i);
+  if(vistos.has(clave)) return;
+  vistos.add(clave);
+  const b=document.createElement("button");
+  b.type="button";
+  b.dataset.dia=clave;
+  b.textContent=nombreDelDia(d,i);
+  b.onclick=()=>elegirDia(clave);
+  bar.appendChild(b);
+ });
+ actualizarOrigen();
+ pedirRender(Math.min(diaActivo, Math.max(0,hojas.length-1)));
+}
+
+function elegirDia(clave){
+ const hojas=data.dias||[];
+ const actual=hojas[diaActivo]||{};
+ const puestoActual=String(actual.puesto||"").trim();
+ let indice=hojas.findIndex((d,i)=>claveDia(d,i)===clave && String(d.puesto||"").trim()===puestoActual);
+ if(indice<0) indice=hojas.findIndex((d,i)=>claveDia(d,i)===clave);
+ if(indice>=0) pedirRender(indice);
+}
+
+function actualizarSelector(i){
+ const hojas=data.dias||[];
+ const actual=hojas[i]||{};
+ const clave=claveDia(actual,i);
+ document.querySelectorAll("#dias button").forEach(b=>{
+  b.classList.toggle("active", b.dataset.dia===clave);
+ });
+ const bar=document.getElementById("puestos");
+ const bloque=document.getElementById("bloquePuestos");
+ bar.innerHTML="";
+ const puestos=[];
+ hojas.forEach((d,n)=>{
+  if(claveDia(d,n)!==clave) return;
+  puestos.push({indice:n, puesto:String(d.puesto||"").trim()});
+ });
+ const hayPuesto=puestos.some(p=>p.puesto);
+ bloque.hidden=!hayPuesto;
+ if(!hayPuesto) return;
+ puestos.forEach(p=>{
+  const b=document.createElement("button");
+  b.type="button";
+  b.textContent=p.puesto||"Sin puesto";
+  b.classList.toggle("active", p.indice===i);
+  b.onclick=()=>pedirRender(p.indice);
+  bar.appendChild(b);
+ });
+}
+
+function sumarMinutosHora(hora, minutos){
+ const total=mins(hora)+minutos;
+ const h=Math.floor(total/60);
+ const m=total%60;
+ return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
+}
+
+function completarHorarios(eventos){
+ return eventos.map((e,i)=>{
+  const inicio=e.inicio;
+  if(i<eventos.length-1){
+   const fin=eventos[i+1].inicio;
+   return {inicio, fin, duracion:mins(fin)-mins(inicio), evento:e.evento};
+  }
+  return {inicio, fin:sumarMinutosHora(inicio,5), duracion:5, evento:e.evento};
+ });
+}
+
+function quitarGrupoRtf(texto, marca){
+ let salida="";
+ let i=0;
+ while(i<texto.length){
+  const j=texto.indexOf(marca, i);
+  if(j<0){
+   salida+=texto.slice(i);
+   break;
+  }
+  salida+=texto.slice(i,j);
+  let depth=0;
+  let k=j;
+  for(;k<texto.length;k++){
+   if(texto[k]==="{") depth++;
+   else if(texto[k]==="}"){
+    depth--;
+    if(depth===0){ k++; break; }
+   }
+  }
+  i=k;
+ }
+ return salida;
+}
+
+function rtfATexto(rtf){
+ let s=String(rtf||"");
+ ["{\\*\\fldinst","{\\fonttbl","{\\colortbl","{\\stylesheet","{\\info","{\\*\\generator"].forEach(marca=>{
+  s=quitarGrupoRtf(s, marca);
+ });
+ s=s.replace(/\\u(-?\d+)\??/g, (_,n)=>{
+  let c=parseInt(n,10);
+  if(c<0) c+=65536;
+  return String.fromCharCode(c);
+ });
+ s=s.replace(/\\'([0-9a-fA-F]{2})/g, (_,h)=>String.fromCharCode(parseInt(h,16)));
+ s=s.replace(/\\~/g," ").replace(/\\_/g,"-").replace(/\\-/g,"");
+ s=s.replace(/\\par[d]?/g,"\n").replace(/\\line\b/g,"\n").replace(/\\tab\b/g," ");
+ s=s.replace(/\\[a-zA-Z]+-?\d* ?/g,"");
+ s=s.replace(/[{}]/g,"");
+ s=s.replace(/\u00a0/g," ");
+ s=s.replace(/[ \t]+/g," ");
+ s=s.replace(/ *\n */g,"\n");
+ s=s.replace(/\n{2,}/g,"\n");
+ return s.trim();
+}
+
+function htmlATexto(html){
+ const doc=new DOMParser().parseFromString(String(html||""), "text/html");
+ doc.querySelectorAll("script,style").forEach(n=>n.remove());
+ const raiz=doc.body||doc.documentElement;
+ return (raiz&&(raiz.innerText||raiz.textContent))||"";
+}
+
+function limpiarEvento(texto){
+ let t=String(texto||"");
+ t=t.replace(/\s*\([^)]*(?:capítulo|versículo|Capítulo)[^)]*\)/g,"");
+ t=t.replace(/Canción\s+número\s+/gi,"Canción ");
+ t=t.replace(/\s+/g," ").replace(/^[\s\-:;]+|[\s\-:;]+$/g,"");
+ return t.replace(/ :/g,":").trim();
+}
+
+function nombreDiaSemana(linea){
+ const t=linea.toLowerCase();
+ if(t.indexOf("sá")===0 || t.indexOf("sa")==0 && t.indexOf("bado")>0) return "Sábado";
+ return linea.charAt(0).toUpperCase()+linea.slice(1).toLowerCase();
+}
+
+function parsearProgramaTexto(texto, nombreDefecto){
+ const dias=[];
+ let actual={nombre:nombreDefecto||"Programa", eventos:[]};
+ let pendiente=null;
+ let detenido=false;
+ const diaRe=/^(viernes|s[aá]bado|domingo|lunes|martes|mi[eé]rcoles|jueves)$/i;
+ const sesionRe=/^(mañana|tarde)$/i;
+ const horaRe=/^(\d{1,2}):(\d{2})\s+(.+)$/;
+ const finRe=/^(anota|anote) las respuestas/i;
+
+ function cerrarEvento(){
+  if(!pendiente) return;
+  const evento=limpiarEvento(pendiente.evento);
+  if(evento) actual.eventos.push({inicio:pendiente.inicio, evento});
+  pendiente=null;
+ }
+ function cerrarDia(){
+  cerrarEvento();
+  if(actual.eventos.length) dias.push({nombre:actual.nombre, eventos:actual.eventos.slice()});
+  actual.eventos=[];
+ }
+
+ String(texto||"").split(/\n/).forEach(linea=>{
+  linea=linea.trim();
+  if(!linea || detenido) return;
+  if(finRe.test(linea)){
+   cerrarDia();
+   detenido=true;
+   return;
+  }
+  if(diaRe.test(linea)){
+   if(actual.eventos.length || pendiente) cerrarDia();
+   actual.nombre=nombreDiaSemana(linea);
+   return;
+  }
+  if(sesionRe.test(linea)){
+   cerrarEvento();
+   return;
+  }
+  if(/^[•·]/.test(linea)) return;
+  if(linea.indexOf("[Información")===0 || linea.indexOf("Copyright")===0) return;
+  const m=linea.match(horaRe);
+  if(m){
+   cerrarEvento();
+   let h=parseInt(m[1],10);
+   const mi=parseInt(m[2],10);
+   if(h<8) h+=12;
+   pendiente={inicio:String(h).padStart(2,"0")+":"+String(mi).padStart(2,"0"), evento:m[3]};
+   return;
+  }
+  if(pendiente && !/^\d+\.\s/.test(linea)) pendiente.evento+=" "+linea;
+ });
+ cerrarDia();
+ return dias;
+}
+
+function textoDeBytes(buffer){
+ return new TextDecoder("iso-8859-1").decode(buffer);
+}
+
+function base64ABytes(b64){
+ const bin=atob(b64);
+ const bytes=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+ return bytes;
+}
+
+async function inflarZip(packed){
+ const ds=new DecompressionStream("deflate-raw");
+ const stream=new Blob([packed]).stream().pipeThrough(ds);
+ return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+async function leerZip(buffer){
+ const bytes=buffer instanceof Uint8Array?buffer:new Uint8Array(buffer);
+ const view=new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+ let eocd=-1;
+ const minimo=Math.max(0, bytes.length-22-65535);
+ for(let i=bytes.length-22;i>=minimo;i--){
+  if(view.getUint32(i,true)===0x06054b50){ eocd=i; break; }
+ }
+ if(eocd<0) throw new Error("El archivo no es un EPUB ni un JWPUB válido.");
+ const total=view.getUint16(eocd+10,true);
+ let cd=view.getUint32(eocd+16,true);
+ const archivos={};
+ for(let n=0;n<total;n++){
+  if(view.getUint32(cd,true)!==0x02014b50) throw new Error("No se pudo leer el archivo comprimido.");
+  const metodo=view.getUint16(cd+10,true);
+  const comprimido=view.getUint32(cd+20,true);
+  const nombreLen=view.getUint16(cd+28,true);
+  const extraLen=view.getUint16(cd+30,true);
+  const comentarioLen=view.getUint16(cd+32,true);
+  const local=view.getUint32(cd+42,true);
+  const nombre=new TextDecoder("utf-8").decode(bytes.subarray(cd+46, cd+46+nombreLen));
+  const localNombre=view.getUint16(local+26,true);
+  const localExtra=view.getUint16(local+28,true);
+  const inicio=local+30+localNombre+localExtra;
+  const packed=bytes.subarray(inicio, inicio+comprimido);
+  let crudo;
+  if(metodo===0) crudo=packed;
+  else if(metodo===8) crudo=await inflarZip(packed);
+  else throw new Error("El archivo usa una compresión no soportada.");
+  archivos[nombre]=crudo;
+  cd+=46+nombreLen+extraLen+comentarioLen;
+ }
+ return archivos;
+}
+
+function archivoZip(archivos, nombre){
+ if(archivos[nombre]) return archivos[nombre];
+ const clave=Object.keys(archivos).find(k=>k.replace(/\\/g,"/")===nombre);
+ return clave?archivos[clave]:null;
+}
+
+function idiomaDeArchivo(nombre, manifest){
+ const m=String(nombre||"").match(/_([A-Za-z]{1,3})\.(jwpub|epub|rtf)$/i);
+ if(m) return m[1].toUpperCase();
+ const idx=manifest && manifest.publication ? manifest.publication.language : null;
+ if(idx===0) return "E";
+ if(idx===1) return "S";
+ return "S";
+}
+
+async function pedirJson(url){
+ const resp=await fetch(url);
+ const json=await resp.json();
+ return json;
+}
+
+async function obtenerProgramaPublico(pub, lang){
+ const consulta="pub="+encodeURIComponent(pub)+"&lang="+encodeURIComponent(lang);
+ const intentos=[API+"?accion=programa&"+consulta];
+ if(location.protocol==="http:" || location.protocol==="https:") intentos.push(location.origin+"/api/programa?"+consulta);
+ intentos.push("http://127.0.0.1:8765/api/programa?"+consulta);
+ for(let i=0;i<intentos.length;i++){
+  try{
+   const json=await pedirJson(intentos[i]);
+   if(json && json.ok && Array.isArray(json.archivos) && json.archivos.length) return json;
+  }catch(err){}
+ }
+ const metaUrl="https://b.jw-cdn.org/apis/pub-media/GETPUBMEDIALINKS?output=json&pub="+encodeURIComponent(pub)+"&fileformat=RTF&alllangs=0&langwritten="+encodeURIComponent(lang);
+ const meta=await pedirJson(metaUrl);
+ const lista=((((meta.files||{})[lang]||{}).RTF)||[]);
+ const archivos=[];
+ for(let i=0;i<lista.length;i++){
+  const item=lista[i]||{};
+  const url=item.file&&item.file.url;
+  const mime=String(item.mimetype||"");
+  const titulo=String(item.title||"");
+  if(!url || mime.indexOf("zip")>=0) continue;
+  if(/informaci[oó]n para los asistentes/i.test(titulo)) continue;
+  const resp=await fetch(url);
+  const buf=await resp.arrayBuffer();
+  let bin="";
+  const bytes=new Uint8Array(buf);
+  for(let n=0;n<bytes.length;n++) bin+=String.fromCharCode(bytes[n]);
+  archivos.push({titulo, rtf:btoa(bin)});
+ }
+ if(!archivos.length) throw new Error("No encontré el programa público de esa publicación.");
+ return {ok:true, pub, lang, titulo:meta.pubName||pub, archivos};
+}
+
+async function obtenerProgramaPublicoSeguro(pub, lang){
+ try{
+  return await obtenerProgramaPublico(pub, lang);
+ }catch(err){
+  throw new Error("No se pudo descargar el programa de "+pub+". Probá de nuevo o importá el archivo RTF de esa misma publicación.");
+ }
+}
+
+function diasDesdeArchivosRtf(archivos){
+ const dias=[];
+ (archivos||[]).forEach(item=>{
+  const texto=rtfATexto(textoDeBytes(base64ABytes(item.rtf)));
+  const partes=parsearProgramaTexto(texto, item.titulo||"Programa");
+  partes.forEach(parte=>{
+   if(parte.eventos.length) dias.push({
+    nombre:parte.nombre,
+    programa:completarHorarios(parte.eventos)
+   });
+  });
+ });
+ return dias;
+}
+
+async function diasDesdeEpub(buffer){
+ const zip=await leerZip(buffer);
+ const container=archivoZip(zip, "META-INF/container.xml");
+ if(!container) throw new Error("El EPUB no tiene la estructura esperada.");
+ const xml=new DOMParser().parseFromString(textoDeBytes(container), "application/xml");
+ const root=xml.querySelector("rootfile");
+ const ruta=root?root.getAttribute("full-path"):"";
+ if(!ruta) throw new Error("El EPUB no indica el contenido.");
+ const opfBytes=archivoZip(zip, ruta);
+ if(!opfBytes) throw new Error("No se pudo abrir el contenido del EPUB.");
+ const opf=new DOMParser().parseFromString(new TextDecoder("utf-8").decode(opfBytes), "application/xml");
+ const base=ruta.indexOf("/")>=0?ruta.slice(0, ruta.lastIndexOf("/")+1):"";
+ const manifiesto={};
+ opf.querySelectorAll("manifest item").forEach(item=>{
+  manifiesto[item.getAttribute("id")]=item.getAttribute("href");
+ });
+ const textos=[];
+ opf.querySelectorAll("spine itemref").forEach(ref=>{
+  const href=manifiesto[ref.getAttribute("idref")];
+  if(!href) return;
+  const pieza=archivoZip(zip, base+href) || archivoZip(zip, href);
+  if(!pieza) return;
+  textos.push(htmlATexto(new TextDecoder("utf-8").decode(pieza)));
+ });
+ const dias=parsearProgramaTexto(textos.join("\n"), "Programa");
+ if(!dias.length) throw new Error("No encontré horarios en el EPUB.");
+ const nodosTitulo=opf.getElementsByTagName("dc:title");
+ const tituloEpub=nodosTitulo.length?String(nodosTitulo[0].textContent||"").trim():"";
+ return {
+  dias:dias.map(d=>({nombre:d.nombre, programa:completarHorarios(d.eventos)})),
+  titulo:tituloEpub
+ };
+}
+
+async function importarArchivo(file){
+ if(!file) return;
+ if(!datosHoja){
+  mostrarAviso("Esperá a que carguen los datos de la hoja.", true);
+  return;
+ }
+ const boton=document.getElementById("btnImportar");
+ boton.disabled=true;
+ mostrarAviso("Leyendo "+file.name+"…", false);
+ try{
+  const nombre=file.name||"programa";
+  const ext=(nombre.split(".").pop()||"").toLowerCase();
+  let dias=[];
+  let titulo="";
+  let pub="";
+  let lang="";
+  if(ext==="rtf"){
+   const texto=rtfATexto(textoDeBytes(await file.arrayBuffer()));
+   dias=parsearProgramaTexto(texto, "Programa").map(d=>({nombre:d.nombre, programa:completarHorarios(d.eventos)}));
+   titulo=nombre;
+  }else if(ext==="epub" || ext==="jwpub" || ext==="zip"){
+   const buffer=await file.arrayBuffer();
+   const zip=await leerZip(buffer);
+   const manifestBytes=archivoZip(zip, "manifest.json");
+   if(manifestBytes && archivoZip(zip, "contents")){
+    const manifest=JSON.parse(new TextDecoder("utf-8").decode(manifestBytes));
+    pub=String((manifest.publication&& (manifest.publication.symbol||manifest.publication.uniqueSymbol))||"").trim();
+    lang=idiomaDeArchivo(nombre, manifest);
+    titulo=String((manifest.publication&& (manifest.publication.title||manifest.publication.shortTitle||manifest.publication.displayTitle))||nombre);
+    if(!pub) throw new Error("El JWPUB no indica la publicación.");
+    mostrarAviso("Buscando el programa de "+pub+"…", false);
+    const publico=await obtenerProgramaPublicoSeguro(pub, lang);
+    if(publico.titulo) titulo=publico.titulo;
+    dias=diasDesdeArchivosRtf(publico.archivos);
+   }else{
+    const epub=await diasDesdeEpub(buffer);
+    dias=epub.dias;
+    titulo=epub.titulo||nombre;
+   }
+  }else{
+   throw new Error("Usá un archivo EPUB, JWPUB o RTF.");
+  }
+  if(!dias.length) throw new Error("No encontré horarios en ese archivo.");
+  if(dias.length!==1 && dias.length!==3) throw new Error("Este archivo tiene "+dias.length+" días. Se pueden grabar programas de 1 o 3 días.");
+  mostrarAviso("Grabando el programa en la hoja…", false);
+  await guardarEnHoja(dias, titulo);
+  borrarImportacion();
+  await load();
+  mostrarAviso(dias.length===1
+   ? "Programa de un día grabado en Programa (Dia 1)."
+   : "Programa de tres días grabado en las hojas de cada día.", false);
+ }catch(err){
+  mostrarAviso(err && err.message ? err.message : "No se pudo importar el archivo.", true);
+ }finally{
+  boton.disabled=false;
+  document.getElementById("archivoPrograma").value="";
+ }
+}
+
+function prepararImportacion(){
+ const input=document.getElementById("archivoPrograma");
+ const soltar=document.getElementById("soltar");
+ document.getElementById("btnImportar").onclick=()=>input.click();
+ document.getElementById("btnHoja").onclick=()=>{
+  borrarImportacion();
+  if(!datosHoja) return;
+  data=JSON.parse(JSON.stringify(datosHoja));
+  diaActivo=0;
+  armarDias();
+  mostrarAviso("Volvió el programa de la hoja.", false);
+ };
+ input.onchange=()=>{
+  if(input.files && input.files[0]) importarArchivo(input.files[0]);
+ };
+ let profundidad=0;
+ window.addEventListener("dragenter", ev=>{
+  ev.preventDefault();
+  profundidad++;
+  soltar.classList.add("visible");
+ });
+ window.addEventListener("dragover", ev=>{ ev.preventDefault(); });
+ window.addEventListener("dragleave", ev=>{
+  ev.preventDefault();
+  profundidad=Math.max(0, profundidad-1);
+  if(!profundidad) soltar.classList.remove("visible");
+ });
+ window.addEventListener("drop", ev=>{
+  ev.preventDefault();
+  profundidad=0;
+  soltar.classList.remove("visible");
+  const file=ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+  if(file) importarArchivo(file);
+ });
+}
+
+async function guardarEnHoja(dias, titulo){
+ const payload={
+  accion:"guardar",
+  titulo:String(titulo||"").trim(),
+  dias:dias.map(d=>({
+   programa:(d.programa||[]).map(e=>({inicio:e.inicio, evento:e.evento}))
+  }))
+ };
+ const cuerpo=JSON.stringify(payload);
+ let json=null;
+ try{
+  const resp=await fetch(API,{
+   method:"POST",
+   headers:{"Content-Type":"text/plain;charset=utf-8"},
+   body:cuerpo
+  });
+  json=await resp.json();
+ }catch(err){
+  json=null;
+ }
+ if(!json || !json.ok){
+  const consulta=API+"?accion=guardar&datos="+encodeURIComponent(cuerpo);
+  if(consulta.length<7500){
+   try{
+    const resp=await fetch(consulta);
+    json=await resp.json();
+   }catch(err){
+    json=null;
+   }
+  }
+ }
+ if(!json || !json.ok){
+  const detalle=json && json.mensaje ? json.mensaje : "Hay que publicar Apps Script para grabar en la hoja.";
+  throw new Error(detalle);
+ }
+ return json;
+}
+
+async function load(){
+ try{
+  data=await (await fetch(API)).json();
+ }catch(err){
+  document.getElementById("grid").innerHTML="<div class='error'>No se pudieron cargar los datos del programa.</div>";
+  return;
+ }
+ data.dias=(data.dias||[]).filter(d=>(d.programa||[]).length);
+ if(!data.dias.length){
+  document.getElementById("grid").innerHTML="<div class='error'>No se pudieron cargar los datos del programa.</div>";
+  return;
+ }
+ await completarFechasDesdeHoja();
+ await completarPuestosDesdeHoja();
+ await completarTituloDesdeHoja();
+ data.dias=agruparPorPuesto(data.dias);
+ datosHoja=JSON.parse(JSON.stringify(data));
+ borrarImportacion();
+ armarDias();
+}
+
+prepararImportacion();
+
+function pedirRender(i){
+ const page=document.querySelector(".page");
+ page.style.zoom="1";
+ render(i);
+ escalarHoja();
+}
+
+function escalarHoja(){
+ const page=document.querySelector(".page");
+ const panel=document.querySelector(".panel");
+ const ancho=page.offsetWidth||HOJA_ANCHO;
+ const alto=page.offsetHeight||HOJA_ALTO;
+ const extra=(panel?panel.offsetWidth:0)+36;
+ const escala=Math.min((window.innerWidth-16-extra)/ancho,(window.innerHeight-16)/alto);
+ page.style.zoom=String(Math.max(0.2,escala));
+}
+
+function render(i){
+ diaActivo=i;
+ actualizarSelector(i);
+ const ejePrevio=document.getElementById("eje");
+ turnos.innerHTML="";
+ programa.innerHTML="";
+ const eje=document.createElement("div");
+ eje.className="eje";
+ eje.id="eje";
+ programa.appendChild(eje);
+ if(ejePrevio && ejePrevio!==eje) ejePrevio.remove();
+
+ const d=data.dias[i];
+ const detalle=nombreHoja(d,i).toUpperCase();
+ const titulo=tituloAsamblea();
+ const encabezado=document.getElementById("titulo");
+ const subtitulo=document.getElementById("detalleHoja");
+ if(titulo){
+  encabezado.textContent=titulo;
+  subtitulo.textContent=detalle;
+  subtitulo.hidden=false;
+ }else{
+  encabezado.textContent=detalle;
+  subtitulo.textContent="";
+  subtitulo.hidden=true;
+ }
+ document.title=(titulo?titulo+" — ":"")+nombreHoja(d,i);
+
+ const eventos=[...d.programa].sort((a,b)=>mins(a.inicio)-mins(b.inicio));
+ const listaTurnos=[...(d.turnos||[])].sort((a,b)=>mins(a.inicio)-mins(b.inicio));
+
+ // El ancho de la columna se ajusta al contenido antes de medir el programa.
+ listaTurnos.forEach((t,idx)=>{
+  const c=document.createElement("div");
+  c.className="turno turno-c"+(idx%5);
+  c.innerHTML=htmlTurno(t,idx);
+  turnos.appendChild(c);
+ });
+ ajustarAnchoTarjetas();
+ turnos.innerHTML="";
+
+ const dist=prepararDistribucionEditorial(eventos,listaTurnos);
+ const escala=new TimelineScale(dist.filas);
+ const origen=0;
+ let alturaTotal=dist.alturaCapa;
+
+ document.querySelectorAll("#grid .col").forEach(col=>{
+  col.style.minHeight=(ALTO_HEAD+alturaTotal)+"px";
+  col.style.height=(ALTO_HEAD+alturaTotal)+"px";
+ });
+ [turnos,programa].forEach(el=>{
+  el.style.height=alturaTotal+"px";
+ });
+
+ const tarjetas=listaTurnos.map((t,idx)=>{
+  const c=document.createElement("div");
+  c.className="turno turno-c"+(idx%5);
+  c.innerHTML=htmlTurno(t,idx);
+  c.style.height="auto";
+  turnos.appendChild(c);
+  return {
+   el:c,
+   inicio:escala.posicion(t.inicio)-origen,
+   fin:escala.posicion(t.fin)-origen,
+   alto:Math.ceil(c.offsetHeight)
+  };
+ });
+
+ // Las tarjetas conservan la altura de su contenido y quedan separadas,
+ // centradas dentro del tramo de su turno siempre que quepan.
+ const separacionTarjetas=12;
+ let limiteInferior=0;
+ tarjetas.forEach((tarjeta,idx)=>{
+  const centro=(tarjeta.inicio+tarjeta.fin)/2;
+  let top=centro-tarjeta.alto/2;
+  top=Math.max(top,tarjeta.inicio,limiteInferior);
+  const siguiente=tarjetas[idx+1];
+  if(siguiente){
+   const topeSiguiente=Math.max(siguiente.inicio, (siguiente.inicio+siguiente.fin)/2-siguiente.alto/2);
+   if(top+tarjeta.alto+separacionTarjetas>topeSiguiente && top>limiteInferior){
+    top=Math.max(limiteInferior,Math.min(top,topeSiguiente-tarjeta.alto-separacionTarjetas));
+   }
+  }
+  if(top+tarjeta.alto>alturaTotal) top=Math.max(limiteInferior,alturaTotal-tarjeta.alto);
+  tarjeta.el.style.top=top+"px";
+  tarjeta.el.style.height=tarjeta.alto+"px";
+  limiteInferior=top+tarjeta.alto+separacionTarjetas;
+ });
+ ajustarAnchoTarjetas();
+
+ const fondoTarjetas=tarjetas.reduce((maximo,tarjeta)=>Math.max(maximo,tarjeta.el.offsetTop+tarjeta.alto),0);
+ if(fondoTarjetas+16>alturaTotal){
+  alturaTotal=Math.ceil(fondoTarjetas+16);
+  const page=document.querySelector(".page");
+  const falta=alturaTotal-alturaUtilHoja();
+  if(falta>0) page.style.height=(page.offsetHeight+falta)+"px";
+ }
+
+ document.querySelectorAll("#grid .col").forEach(col=>{
+  col.style.minHeight=(ALTO_HEAD+alturaTotal)+"px";
+  col.style.height=(ALTO_HEAD+alturaTotal)+"px";
+ });
+ [turnos,programa].forEach(el=>{
+  el.style.height=alturaTotal+"px";
+ });
+
+ const extremos=eventos.length?extremosTimeline(eventos,listaTurnos):{hasLead:false,hasTrail:false};
+ const marcasExtra=dist.filas.filter(fila=>fila.extremo);
+
+ dist.filas.forEach(fila=>{
+  const ev=document.createElement("div");
+  ev.className=fila.extremo?"event extremo":"event";
+  ev.style.top=fila.top+"px";
+  ev.innerHTML=htmlEvento(fila);
+  programa.appendChild(ev);
+ });
+
+ dibujarEje(eventos,listaTurnos,escala,origen,alturaTotal,extremos,marcasExtra);
+}
+
+function ajustarAnchoTarjetas(){
+ const bloques=[...turnos.querySelectorAll(".turno")];
+ let ancho=0;
+ bloques.forEach(b=>{
+  b.style.maxWidth="none";
+  b.style.width="max-content";
+  ancho=Math.max(ancho,Math.ceil(b.getBoundingClientRect().width),Math.ceil(b.scrollWidth));
+ });
+ // Holgura para que el redondeo no recorte nombres ni congregaciones.
+ ancho+=4;
+ bloques.forEach(b=>{
+  b.style.maxWidth="none";
+  b.style.width=ancho+"px";
+ });
+ const margen=26;
+ document.documentElement.style.setProperty("--col-turnos",Math.max(ancho+margen,120)+"px");
+}
+
+load();
+
+let resizeTimer;
+window.addEventListener("resize",()=>{
+ clearTimeout(resizeTimer);
+ resizeTimer=setTimeout(escalarHoja,80);
+});
+escalarHoja();
+
+if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+ navigator.serviceWorker.register("service-worker.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
